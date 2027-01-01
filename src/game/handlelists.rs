@@ -31,7 +31,7 @@ pub(super) const ITEM: u32 = id(b"item");
 pub(super) const DESTRUCTABLE: u32 = id(b"+w3d");
 pub(super) const WIDGET: u32 = id(b"+w3w");
 const PROJECTILE: u32 = id(b"+w3B");
-const EFFECT: u32 = 0;
+pub(super) const EFFECT: u32 = 0;
 const ANY: u32 = 1;
 pub(super) const LIST: u32 = id(b"+lst");
 
@@ -71,8 +71,8 @@ const N_SIDES: [u32; 4] = [0x6F3C_1940, 0x6F3C_1960, 0x6F3C_1980, 0x6F3C_19A0];
 static LISTS: Mutex<BTreeMap<Id, Vec<Id>>> = Mutex::new(BTreeMap::new());
 /// What the filters, the codes running now are asked of, the last one's last.
 static ASKED: Mutex<[Vec<u32>; 2]> = Mutex::new([Vec::new(), Vec::new()]);
-const BY_FILTER: usize = 0;
-const BY_CODE: usize = 1;
+pub(super) const BY_FILTER: usize = 0;
+pub(super) const BY_CODE: usize = 1;
 
 fn rd(at: u32) -> u32 {
     unsafe { mem::read_u32(at) }
@@ -94,12 +94,35 @@ pub(super) fn object(cpu: &mut dyn Cpu, handle: u32) -> Option<u32> {
 
 pub(super) fn handle(cpu: &mut dyn Cpu, object: Option<u32>) -> u64 {
     let Some(o) = object else { return 0 };
+    if is_sprite(o) {
+        return o as u64;
+    }
     let state = state(cpu);
     hook::call_fast(cpu, HANDLE_OF, state, 0, &[o, 0]) as u64
 }
 
+/// A sprite's handle (`sprites`) is held as it is, in an object's place: odd,
+/// as no object's is; its numbers these and itself.
+const A_SPRITE: u32 = u32::MAX;
+
+fn is_sprite(o: u32) -> bool {
+    o & 1 == 1
+}
+
+fn numbers_of(o: u32) -> Id {
+    if is_sprite(o) { (A_SPRITE, o) } else { id_of(o) }
+}
+
+/// What a handle in a list is: an object, a sprite.
+fn one(cpu: &mut dyn Cpu, handle: u32) -> Option<u32> {
+    if super::sprites::is_there(cpu, handle) { Some(handle) } else { object(cpu, handle) }
+}
+
 /// The object of its numbers, by the table alone.
-fn live((row, serial): Id) -> Option<u32> {
+pub(super) fn live((row, serial): Id) -> Option<u32> {
+    if row == A_SPRITE {
+        return Some(serial).filter(|&h| super::sprites::is_left(h));
+    }
     let table = rd(AGENTS);
     if row >> 31 != 0 || row >= rd(table + HOW_MANY) {
         return None;
@@ -125,6 +148,7 @@ pub(super) fn class_of(cpu: &mut dyn Cpu, o: u32) -> u32 {
 pub(super) fn is_a(cpu: &mut dyn Cpu, o: u32, base: u32) -> bool {
     match base {
         ANY => return true,
+        _ if is_sprite(o) => return false,
         EFFECT => return class_of(cpu, o) >> 16 == id(b"\0\0+E"),
         AN_ABILITY => return comes_of(cpu, o, AN_ABILITY) && !comes_of(cpu, o, A_BUFF),
         _ => {}
@@ -133,6 +157,9 @@ pub(super) fn is_a(cpu: &mut dyn Cpu, o: u32, base: u32) -> bool {
 }
 
 fn comes_of(cpu: &mut dyn Cpu, o: u32, base: u32) -> bool {
+    if is_sprite(o) {
+        return false;
+    }
     static KNOWN: Mutex<Option<HashMap<(u32, u32), bool>>> = Mutex::new(None);
     let class = class_of(cpu, o);
     if class == base {
@@ -201,7 +228,7 @@ fn held(list: Id) -> Vec<u32> {
 fn add(list: Id, o: u32) -> bool {
     let mut lists = LISTS.lock().unwrap();
     let Some(l) = lists.get_mut(&list) else { return false };
-    let id = id_of(o);
+    let id = numbers_of(o);
     if l.contains(&id) {
         return false;
     }
@@ -213,7 +240,7 @@ fn take(list: Id, o: u32) -> bool {
     let mut lists = LISTS.lock().unwrap();
     let Some(l) = lists.get_mut(&list) else { return false };
     let was = l.len();
-    l.retain(|&i| i != id_of(o));
+    l.retain(|&i| i != numbers_of(o));
     l.len() != was
 }
 
@@ -253,7 +280,7 @@ fn clear(c: &mut Call) -> u64 {
 
 fn add_handle(c: &mut Call) -> u64 {
     let h = c.arg(1);
-    if let (Some(l), Some(o)) = (list(c, 0), object(c.cpu, h)) {
+    if let (Some(l), Some(o)) = (list(c, 0), one(c.cpu, h)) {
         add(l, o);
     }
     0
@@ -261,7 +288,7 @@ fn add_handle(c: &mut Call) -> u64 {
 
 fn remove_handle(c: &mut Call) -> u64 {
     let h = c.arg(1);
-    if let (Some(l), Some(o)) = (list(c, 0), object(c.cpu, h)) {
+    if let (Some(l), Some(o)) = (list(c, 0), one(c.cpu, h)) {
         take(l, o);
     }
     0
@@ -291,8 +318,23 @@ fn remove_empty(c: &mut Call) -> u64 {
 
 fn contains(c: &mut Call) -> u64 {
     let h = c.arg(1);
-    let (Some(l), Some(o)) = (list(c, 0), object(c.cpu, h)) else { return 0 };
+    let (Some(l), Some(o)) = (list(c, 0), one(c.cpu, h)) else { return 0 };
     held(l).contains(&o) as u64
+}
+
+/// All a native's list holds, what a filter or a code's asked of now
+/// (`sprites`).
+pub(super) fn held_by(c: &mut Call) -> Vec<u32> {
+    list(c, 0).map_or(Vec::new(), held)
+}
+
+pub(super) fn asked_now(by: usize) -> Option<u32> {
+    ASKED.lock().unwrap()[by].last().copied()
+}
+
+/// What of the world a sprite's of.
+pub(super) fn with_sprite(cpu: &mut dyn Cpu, sprite: u32) -> Option<u32> {
+    every(cpu, ANY).into_iter().find(|&o| [WIDGET, EFFECT, PROJECTILE].into_iter().any(|k| is_a(cpu, o, k)) && rd(o + 0x28) == sprite)
 }
 
 /// Those a list holds of a class; of a type, if one's given.
@@ -355,25 +397,47 @@ fn enumerated<const BASE: u32>(c: &mut Call) -> u64 {
     asked_of::<BASE>(c, BY_CODE)
 }
 
-/// These, those the filter lets, put in the native's list.
-fn put(c: &mut Call, all: Vec<u32>, filter: u32) {
-    let Some(l) = list(c, 0) else { return };
+/// Those of these the filter lets (0: all of them), asked one after another.
+fn let_by(c: &mut Call, all: Vec<u32>, filter: u32) -> Vec<Id> {
     let filter = if filter == 0 { 0 } else { hook::call_fast(c.cpu, FILTER_OF, filter, 0, &[]) };
     keep(filter);
+    let mut lets = Vec::new();
     for id in all.into_iter().map(id_of).collect::<Vec<_>>() {
         // (A filter may take some away.)
         let Some(o) = live(id) else { continue };
         if filter != 0 {
             ASKED.lock().unwrap()[BY_FILTER].push(o);
-            let lets = hook::call_fast(c.cpu, rd(rd(filter) + M_LETS), filter, 0, &[]) != 0;
+            let yes = hook::call_fast(c.cpu, rd(rd(filter) + M_LETS), filter, 0, &[]) != 0;
             ASKED.lock().unwrap()[BY_FILTER].pop();
-            if !lets || live(id).is_none() {
+            if !yes {
                 continue;
             }
         }
-        add(l, o);
+        lets.push(id);
     }
     let_go(c.cpu, filter);
+    lets
+}
+
+/// These, those the filter lets, put in the native's list.
+fn put(c: &mut Call, all: Vec<u32>, filter: u32) {
+    let Some(l) = list(c, 0) else { return };
+    for id in let_by(c, all, filter) {
+        if let Some(o) = live(id) {
+            add(l, o);
+        }
+    }
+}
+
+/// A unit's abilities or its buffs through a filter (the second argument) to
+/// a code (the third): whether there was one.
+fn through<const BUFFS: bool>(c: &mut Call) -> u64 {
+    let all = if BUFFS { super::reforged_abilities::of_unit(c, true) } else { super::reforged_abilities::listed(c) };
+    let (filter, code) = (c.arg(1), c.arg(2));
+    let lets: Vec<u32> = let_by(c, all, filter).into_iter().filter_map(live).collect();
+    let any = !lets.is_empty();
+    run(c, lets, code);
+    any as u64
 }
 
 fn run(c: &mut Call, all: Vec<u32>, code: u32) {
@@ -594,6 +658,12 @@ macro_rules! enums {
 
 pub const NATIVES: &[&[Native]] = &[
     &[
+        Native { name: "EnumUnitAbilities", signature: "(Hunit;Hboolexpr;C)B", handler: through::<false> },
+        Native { name: "EnumUnitBuffs", signature: "(Hunit;Hboolexpr;C)B", handler: through::<true> },
+        Native { name: "GetFilterAbility", signature: "()Hability;", handler: filtered::<AN_ABILITY> },
+        Native { name: "GetEnumAbility", signature: "()Hability;", handler: enumerated::<AN_ABILITY> },
+        Native { name: "GetFilterBuff", signature: "()Hbuff;", handler: filtered::<A_BUFF> },
+        Native { name: "GetEnumBuff", signature: "()Hbuff;", handler: enumerated::<A_BUFF> },
         Native { name: "HandleListCreate", signature: "()Hhandlelist;", handler: create },
         Native { name: "HandleListDestroy", signature: "(Hhandlelist;)V", handler: destroy },
         Native { name: "HandleListClear", signature: "(Hhandlelist;)V", handler: clear },

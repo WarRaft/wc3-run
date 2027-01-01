@@ -161,14 +161,14 @@ const fn id(c: &[u8; 4]) -> u32 {
 
 /// Whose a field is.
 #[derive(Clone, Copy, PartialEq)]
-enum Of {
+pub(super) enum Of {
     Unit,
     Weapon,
     Item,
 }
 
 #[derive(Clone, Copy, PartialEq)]
-enum Kind {
+pub(super) enum Kind {
     Int,
     Real,
     Bool,
@@ -480,6 +480,33 @@ fn dead(unit: u32) -> bool {
 fn own(widget: u32, code: u32, weapon: u32) -> Option<u32> {
     let id = id_of(widget);
     kept(|k| k.values.get(&id).and_then(|v| v.get(&(code, weapon)).copied()))
+}
+
+/// Whether a unit stands by the ground's slope under it, as its type does
+/// (its pitch and roll at most): the same kept as its own, 0 of each; what
+/// it had of its own is given back, and taken again by `had`.
+pub(super) fn level(unit: u32, on: bool, had: [Option<u32>; 2]) -> [Option<u32>; 2] {
+    [b"umxp", b"umxr"].map(id).into_iter().zip(had).map(|(code, had)| {
+        let old = own(unit, code, 0);
+        match if on { had } else { Some(0) } {
+            Some(v) => _ = keep(unit, code, 0, v),
+            None => {
+                let id = id_of(unit);
+                kept(|k| _ = k.values.get_mut(&id).and_then(|v| v.remove(&(code, 0))));
+            }
+        }
+        old
+    }).collect::<Vec<_>>().try_into().unwrap()
+}
+
+/// What a unit's aimed at as (`utar`).
+pub(super) fn aimed_as(cpu: &mut dyn Cpu, unit: u32, to: Option<u32>) -> u32 {
+    let on = On { object: unit, handle: 0, weapon: 0 };
+    let old = targeted(cpu, on);
+    if let Some(to) = to {
+        set_targeted(cpu, on, to);
+    }
+    old
 }
 
 fn keep(widget: u32, code: u32, weapon: u32, to: u32) -> Option<u32> {
@@ -898,6 +925,35 @@ fn set(cpu: &mut dyn Cpu, f: &Field, on: On, to: u32) -> bool {
     done
 }
 
+/// Whether a field may be this (one of the type's alone: any number).
+pub(super) fn allowed(of: Of, kind: Kind, code: u32, to: u32) -> bool {
+    let f = FIELDS.iter().find(|f| f.code == code && f.of == of && f.kind == kind);
+    may(f.map_or(Any, |f| f.may), kind, to)
+}
+
+fn may(may: May, kind: Kind, to: u32) -> bool {
+    let v = f32::from_bits(to);
+    match may {
+        Plus if kind == Real => v >= 0.0 && v.is_finite(),
+        Any => kind != Real || v.is_finite(),
+        Plus => to as i32 >= 0,
+        Within(from, most) => (from..=most).contains(&to),
+        One(bits) => to & !bits == 0 && to.count_ones() < 2,
+    }
+}
+
+/// A unit's type and its weapon, for a field that's the type's alone.
+fn its_type(c: &mut Call, of: Of) -> Option<(u32, u32)> {
+    let h = c.arg(0);
+    let object = fast(c.cpu, UNIT_OF, h, 0);
+    if of == Item || object == 0 {
+        return None;
+    }
+    agent(c.cpu, id_of(object))?;
+    let weapon = if of == Weapon { c.arg(2) } else { 0 };
+    (weapon < 2).then(|| (rd(object + TYPE), weapon))
+}
+
 /// The field and the object of a native's arguments, for a weapon's its
 /// index the third.
 fn asked(c: &mut Call, of: Of, kind: Kind) -> Option<(&'static Field, On)> {
@@ -913,8 +969,13 @@ fn asked(c: &mut Call, of: Of, kind: Kind) -> Option<(&'static Field, On)> {
 }
 
 fn get_field(c: &mut Call, of: Of, kind: Kind) -> u64 {
-    let Some((f, on)) = asked(c, of, kind) else { return 0 };
-    let v = get(c.cpu, f, on);
+    let v = match asked(c, of, kind) {
+        Some((f, on)) => get(c.cpu, f, on),
+        None => {
+            let code = c.arg(1);
+            its_type(c, of).and_then(|(ty, weapon)| super::type_fields::of_type(c.cpu, ty, of, kind, code, weapon)).unwrap_or(0)
+        }
+    };
     (if kind == Bool { (v != 0) as u32 } else { v }) as u64
 }
 
@@ -922,15 +983,7 @@ fn set_field(c: &mut Call, of: Of, kind: Kind) -> u64 {
     let Some((f, on)) = asked(c, of, kind) else { return 0 };
     let to = c.arg(if of == Weapon { 3 } else { 2 });
     let to = if kind == Real { rd(to) } else { to };
-    let v = f32::from_bits(to);
-    let may = match f.may {
-        Plus if kind == Real => v >= 0.0 && v.is_finite(),
-        Any => kind != Real || v.is_finite(),
-        Plus => to as i32 >= 0,
-        Within(from, most) => (from..=most).contains(&to),
-        One(bits) => to & !bits == 0 && to.count_ones() < 2,
-    };
-    (may && set(c.cpu, f, on, to)) as u64
+    (may(f.may, kind, to) && set(c.cpu, f, on, to)) as u64
 }
 
 const NAME: u32 = id(b"unam");
@@ -946,7 +999,11 @@ fn list(cpu: &mut dyn Cpu, unit: u32, at: u32) -> String {
 
 fn get_text(c: &mut Call, of: Of) -> u64 {
     let s = match asked(c, of, Text) {
-        None => String::new(),
+        None => {
+            let code = c.arg(1);
+            let s = its_type(c, of).and_then(|(ty, weapon)| super::type_fields::text_of_type(c.cpu, ty, of, code, weapon));
+            return super::frames::give_string(c.cpu, s.unwrap_or_default());
+        }
         Some((f, on)) if f.code == PROPER_NAME && hero(on.object).is_none() => String::new(),
         // (The game's natives give a script's string.)
         Some((f, on)) if f.code == NAME || f.code == PROPER_NAME => {

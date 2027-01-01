@@ -501,7 +501,7 @@ pub(crate) fn guest_str(text: &str) -> Result<u32, String> {
 
 /// A texture of the game's files (`.blp` added to a name without an
 /// extension, as SetTexture does), one reference ours.
-fn load_texture(cpu: &mut dyn Cpu, file: &str) -> Result<u32, String> {
+pub(super) fn load_texture(cpu: &mut dyn Cpu, file: &str) -> Result<u32, String> {
     let file = if file.rsplit(['\\', '/']).next().unwrap_or("").contains('.') { file.to_string() } else { format!("{file}.blp") };
     let at = guest_str(&file)?;
     // A CStatus as SetTexture has on its stack: an empty list (its head

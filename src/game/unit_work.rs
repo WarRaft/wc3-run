@@ -270,7 +270,7 @@ fn gathers(c: &mut Call) -> u64 {
 }
 
 fn targetable(c: &mut Call) -> u64 {
-    unit(c).is_some_and(|u| rd(u + STATE) & DEAD == 0) as u64
+    unit(c).is_some_and(|u| rd(u + STATE) & DEAD == 0 && rd(u + 0x20) & 2 != 0) as u64
 }
 
 /// Counts of what holds it: 0 stuns and pauses, 1 its being invulnerable, 2 its

@@ -32,7 +32,8 @@
 use crate::cpu::{Call, Cpu};
 use crate::hook::{self, Regs32};
 use crate::{mem, win::x87};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 
 /// EBX the instance, EAX the root's parent's pivot, the root; pops 4.
 const ANIMATE: u32 = 0x6F52_4440;
@@ -530,6 +531,19 @@ fn seen(node: u32, animation: u32) -> bool {
     n == 0xFF || byte(rd(animation + 0x34) + 28 * n + 0x18) & 1 != 0
 }
 
+/// The instance whose nodes' places are asked for (0 none), those found.
+static WATCHED: AtomicU32 = AtomicU32::new(0);
+static SEEN: Mutex<Vec<(u32, V3)>> = Mutex::new(Vec::new());
+
+/// Where an instance's nodes are in the world, by their numbers, as `placing`
+/// places it: none that aren't seen now.
+pub(super) fn places(cpu: &mut dyn Cpu, instance: u32, placing: impl FnOnce(&mut dyn Cpu)) -> Vec<(u32, V3)> {
+    WATCHED.store(instance, Ordering::Relaxed);
+    placing(cpu);
+    WATCHED.store(0, Ordering::Relaxed);
+    std::mem::take(&mut SEEN.lock().unwrap())
+}
+
 fn below(cpu: &mut dyn Cpu, instance: u32, at: u32, pivot: u32, parent: u32) {
     let kind = byte(at + 0xB0);
     if kind == 3 && !seen(at, rd(instance)) {
@@ -539,6 +553,10 @@ fn below(cpu: &mut dyn Cpu, instance: u32, at: u32, pivot: u32, parent: u32) {
     put(up + 0x30, &get::<12>(up));
     wr(TOP, up + 0x30);
     node(cpu, instance, at, pivot, parent);
+    if WATCHED.load(Ordering::Relaxed) == instance {
+        let [.., x, y, z]: M = get(rd(TOP));
+        SEEN.lock().unwrap().push((rd(at + 0xA8), [x, y, z]));
+    }
     let children = unsafe { mem::read_u16(at + 0xB8) } as i16;
     for i in 0..children.max(0) as u32 {
         let child = rd(rd(at + 0xBC) + 4 * i);

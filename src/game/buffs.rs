@@ -286,12 +286,19 @@ fn begin(cpu: &mut dyn Cpu, b: u32, id: u32, unit: u32, m: u32, given: &[Arg], f
     heap::free(room);
 }
 
-fn add(cpu: &mut dyn Cpu, unit: u32, id: u32) -> Option<u32> {
+/// One of a type, on no one yet.
+fn fresh(cpu: &mut dyn Cpu, id: u32) -> Option<u32> {
     let class = base(id);
-    let s = start_of(class)?;
+    start_of(class)?;
     let b = made(cpu, class)?;
     let times = [of_type(cpu, id, DUR), of_type(cpu, id, HERO_DUR)];
     told(cpu, b, id, times);
+    Some(b)
+}
+
+fn put_on(cpu: &mut dyn Cpu, unit: u32, b: u32) -> Option<u32> {
+    let id = rd(b + TYPE);
+    let s = start_of(base(id))?;
     begin(cpu, b, id, unit, s.method, s.given, &[unit]);
     if let Some((m, given)) = s.told {
         begin(cpu, b, id, unit, m, given, &[]);
@@ -299,6 +306,11 @@ fn add(cpu: &mut dyn Cpu, unit: u32, id: u32) -> Option<u32> {
     hook::call_fast(cpu, GIVE, unit, 0, &[b]);
     // (One the unit can't have is gone already.)
     agent(cpu, id_of(b)).filter(|o| *o == b)
+}
+
+fn add(cpu: &mut dyn Cpu, unit: u32, id: u32) -> Option<u32> {
+    let b = fresh(cpu, id)?;
+    put_on(cpu, unit, b)
 }
 
 fn end(cpu: &mut dyn Cpu, b: u32) {
@@ -363,6 +375,25 @@ fn unit_add<const EX: bool>(c: &mut Call) -> u64 {
         return 0;
     }
     add(c.cpu, u, id).map_or(0, |b| handle(c.cpu, b))
+}
+
+fn create(c: &mut Call) -> u64 {
+    let id = c.arg(0);
+    let b = if id == 0 { None } else { fresh(c.cpu, id) };
+    b.map_or(0, |b| handle(c.cpu, b))
+}
+
+/// One made put on a unit; one that's on another already: another such.
+fn unit_put<const EX: bool>(c: &mut Call) -> u64 {
+    let (h, once) = (c.arg(1), !EX || c.arg(2) != 0);
+    let b = super::handlelists::object(c.cpu, h).filter(|b| is(c.cpu, *b, A_BUFF));
+    let (Some(u), Some(b)) = (first(c, UNIT_OF), b) else { return 0 };
+    let id = rd(b + TYPE);
+    if once && of_unit(c, true).into_iter().any(|o| rd(o + TYPE) == id) {
+        return 0;
+    }
+    let on = if unit_of(c.cpu, b) == 0 { put_on(c.cpu, u, b) } else { add(c.cpu, u, id) };
+    on.is_some() as u64
 }
 
 // One's.
@@ -688,6 +719,9 @@ pub fn load(cpu: &mut dyn Cpu, r: &mut saved::Reader) -> Result<(), String> {
 
 pub const NATIVES: &[Native] = &[
     Native { name: "ConvertAbilityType", signature: "(I)Habilitytype;", handler: |c| c.arg(0) as u64 },
+    Native { name: "CreateBuff", signature: "(I)Hbuff;", handler: create },
+    Native { name: "UnitAddBuff", signature: "(Hunit;Hbuff;)B", handler: unit_put::<false> },
+    Native { name: "UnitAddBuffEx", signature: "(Hunit;Hbuff;B)B", handler: unit_put::<true> },
     Native { name: "HandleToBuff", signature: "(Hhandle;)Hbuff;", handler: abilities::to::<A_BUFF> },
     Native { name: "SaveBuffHandle", signature: "(Hhashtable;IIHbuff;)B", handler: table_save },
     Native { name: "LoadBuffHandle", signature: "(Hhashtable;II)Hbuff;", handler: table_load },

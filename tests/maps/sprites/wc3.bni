@@ -1,0 +1,20 @@
+// UjAPI's natives of sprites and models' parts (src/game/sprites.rs, src/game/model_parts.rs), the same AngelScript run by ours and by UjAPI
+// (MAP=sprites tests/maps/reforged.sh).
+
+[project]
+game="/Volumes/TrascendSSD/Warcraft III (Vanilla)/Warcraft III 1.26a Full (EN)"
+
+[map]
+root=../features/map
+
+[code]
+sources=src
+
+[build]
+script=as
+out=build/sprites.w3x
+
+[build]
+name=ujapi
+script=as
+out=build/sprites-ujapi.w3x

@@ -72,11 +72,12 @@ const PUT_IN: u32 = 0x6F28_2D90;
 const NO_SLOT: u32 = u32::MAX;
 
 /// What's added to a unit's numbers and taken from them (thiscall: the unit;
-/// two records), a record begun (thiscall); in it the armour.
+/// two records), a record begun (thiscall); in it the damage, the armour.
 const ADDED: u32 = 0x6F07_7FA0;
 const RECORD: u32 = 0x6F07_7E80;
 const RECORD_SIZE: u32 = 0x5C;
-const R_ARMOUR: u32 = 0x24;
+pub(super) const R_DAMAGE: u32 = 4;
+pub(super) const R_ARMOUR: u32 = 0x24;
 const REDUCTION: u32 = 0x6F26_D270;
 
 /// (thiscall: it; the id, of its kind too, by its base's id, 1, 1.)
@@ -383,16 +384,23 @@ fn reduced(cpu: &mut dyn Cpu, armour: f32) -> f32 {
     })
 }
 
-/// A unit's armour without what's added, with it.
-fn armours(cpu: &mut dyn Cpu, u: u32) -> (f32, f32) {
-    let all = real(rd(u + ARMOUR_NOW));
-    let added = with(&[0; 2 * RECORD_SIZE as usize / 4], |more| {
+/// What a unit's added by its attributes and items, by the record's place
+/// of it; the damage a number, the others reals.
+pub(super) fn added(cpu: &mut dyn Cpu, u: u32, at: u32) -> f32 {
+    with(&[0; 2 * RECORD_SIZE as usize / 4], |more| {
         let less = more + RECORD_SIZE;
         hook::call_fast(cpu, RECORD, more, 0, &[]);
         hook::call_fast(cpu, RECORD, less, 0, &[]);
         hook::call_fast(cpu, ADDED, u, 0, &[more, less]);
-        real(rd(more + R_ARMOUR)) + real(rd(less + R_ARMOUR))
-    });
+        let v = |r: u32| if at == R_DAMAGE { rd(r + at) as i32 as f32 } else { real(rd(r + at)) };
+        v(more) + v(less)
+    })
+}
+
+/// A unit's armour without what's added, with it.
+fn armours(cpu: &mut dyn Cpu, u: u32) -> (f32, f32) {
+    let all = real(rd(u + ARMOUR_NOW));
+    let added = added(cpu, u, R_ARMOUR);
     (all - added, all)
 }
 
@@ -812,9 +820,13 @@ fn revive(c: &mut Call) -> u64 {
 fn on_screen(c: &mut Call, side: u32) -> u64 {
     let Some(u) = unit(c) else { return 0 };
     let place = position_of(c.cpu, u);
+    point_on_screen(c.cpu, place, side)
+}
+
+pub(super) fn point_on_screen(cpu: &mut dyn Cpu, place: [f32; 3], side: u32) -> u64 {
     with(&[0; 4], |at| {
         let [x, y, z] = place.map(f32::to_bits);
-        if hook::call_fast(c.cpu, ON_SCREEN, at, 0, &[x, y, z]) == 0 { 0 } else { rd(at + side * 4) }
+        if hook::call_fast(cpu, ON_SCREEN, at, 0, &[x, y, z]) == 0 { 0 } else { rd(at + side * 4) }
     }) as u64
 }
 

@@ -64,6 +64,9 @@ type effect extends war3image
 type trackable extends war3image
 type variabletype extends handle
 type projectile extends war3image
+type sprite extends war3image
+type spriteflag extends handle
+type bonusattribute extends handle
 type handlelist extends agent
 // A missile in flight, or made by the script and not launched yet; its class.
 type projectiletype extends handle
@@ -1906,6 +1909,313 @@ native SyncSavedReal takes hashtable whichHashtable, integer parentKey, integer 
 native SyncSavedString takes hashtable whichHashtable, integer parentKey, integer childKey returns nothing
 native TriggerRegisterPlayerHashtableDataSyncEvent takes trigger whichTrigger, player whichPlayer, hashtable whichHashtable returns event
 
+// UjAPI's: sprites, what a model draws and has (src/game/sprites.rs).
+constant native ConvertSpriteFlag takes integer i returns spriteflag
+native SaveSpriteHandle takes hashtable whichHashtable, integer parentKey, integer childKey, sprite whichsprite returns boolean
+native LoadSpriteHandle takes hashtable whichHashtable, integer parentKey, integer childKey returns sprite
+native HandleListGetSpriteCount takes handlelist whichHandleList returns integer
+native HandleListGetSpriteByIndex takes handlelist whichHandleList, integer index returns sprite
+native HandleListGetFilterSprite takes nothing returns sprite
+native HandleListGetEnumSprite takes nothing returns sprite
+native CreateSprite takes boolean isUber returns sprite
+native AttachSpriteToTarget takes sprite whichSprite, sprite targetSprite, string attachPointName returns sprite
+native AddSpriteToTarget takes string modelName, sprite targetSprite, string attachPointName returns sprite
+native GetSpriteChildrenCount takes sprite whichSprite returns integer
+native GetSpriteChildById takes sprite whichSprite, integer index returns sprite
+native GetSpriteFlag takes sprite whichSprite returns spriteflag
+native SetSpriteFlag takes sprite whichSprite, spriteflag whichDrawFlag, boolean isSet returns nothing
+native IsSpriteFlag takes sprite whichSprite, spriteflag whichDrawFlag returns boolean
+native DetachSprite takes sprite whichSprite returns nothing
+native RemoveSprite takes sprite whichSprite returns nothing
+native IsSpriteUber takes sprite whichSprite returns boolean
+native GetSpriteX takes sprite whichSprite returns real
+native GetSpriteY takes sprite whichSprite returns real
+native GetSpriteZ takes sprite whichSprite returns real
+native GetSpriteHeight takes sprite whichSprite returns real
+native GetSpritePositionLoc takes sprite whichSprite returns location
+native SetSpritePosition takes sprite whichSprite, real x, real y returns nothing
+native SetSpritePositionWithZ takes sprite whichSprite, real x, real y, real z returns nothing
+native SetSpritePositionLoc takes sprite whichSprite, location loc returns nothing
+native SetSpriteX takes sprite whichSprite, real x returns nothing
+native SetSpriteY takes sprite whichSprite, real y returns nothing
+native SetSpriteZ takes sprite whichSprite, real z returns nothing
+native SetSpriteHeight takes sprite whichSprite, real height returns nothing
+native GetSpriteScreenX takes sprite whichSprite returns real
+native GetSpriteScreenY takes sprite whichSprite returns real
+native GetSpriteScale takes sprite whichSprite returns real
+native SetSpriteScale takes sprite whichSprite, real scale returns nothing
+native GetSpriteTimeScale takes sprite whichSprite returns real
+native SetSpriteTimeScale takes sprite whichSprite, real timescale returns nothing
+native GetSpritePlayerColour takes sprite whichSprite returns playercolor
+native SetSpritePlayerColour takes sprite whichSprite, playercolor color returns nothing
+native GetSpriteColour takes sprite whichSprite returns integer
+native SetSpriteColour takes sprite whichSprite, integer colour returns nothing
+native SetSpriteAlpha takes sprite whichSprite, integer alpha returns nothing
+native SetSpriteVertexColour takes sprite whichSprite, integer red, integer green, integer blue, integer alpha returns nothing
+native GetSpriteMatrixScaleX takes sprite whichSprite returns real
+native GetSpriteMatrixScaleY takes sprite whichSprite returns real
+native GetSpriteMatrixScaleZ takes sprite whichSprite returns real
+native SetSpriteMatrixScale takes sprite whichSprite, real x, real y, real z returns nothing
+native ResetSpriteMatrix takes sprite whichSprite returns nothing
+native SetSpriteOrientationEx takes sprite whichSprite, real yaw, real pitch, real roll, integer eulerOrder returns nothing
+native GetSpriteYaw takes sprite whichSprite returns real
+native SetSpriteYaw takes sprite whichSprite, real yaw returns nothing
+native GetSpriteFacing takes sprite whichSprite returns real
+native SetSpriteFacing takes sprite whichSprite, real facing returns nothing
+native GetSpritePitch takes sprite whichSprite returns real
+native SetSpritePitch takes sprite whichSprite, real pitch returns nothing
+native GetSpriteRoll takes sprite whichSprite returns real
+native SetSpriteRoll takes sprite whichSprite, real roll returns nothing
+native SetSpriteOrientation takes sprite whichSprite, real yaw, real pitch, real roll returns nothing
+native GetSpriteMaterialTexture takes sprite whichSprite, integer materialId, integer textureIndex returns string
+native SetSpriteMaterialTexture takes sprite whichSprite, string textureName, integer materialId, integer textureIndex returns nothing
+native GetSpriteTexture takes sprite whichSprite, integer textureIndex returns string
+native SetSpriteTexture takes sprite whichSprite, string textureName, integer textureIndex returns nothing
+native SetSpriteReplaceableTexture takes sprite whichSprite, string textureName, integer textureIndex returns nothing
+native GetSpriteModel takes sprite whichSprite returns string
+native SetSpriteModel takes sprite whichSprite, string modelName returns nothing
+native SetSpriteModelEx takes sprite whichSprite, string modelName, integer playerColour returns nothing
+native GetSpriteModelObjectX takes sprite whichSprite, string whichObject returns real
+native GetSpriteModelObjectY takes sprite whichSprite, string whichObject returns real
+native GetSpriteModelObjectZ takes sprite whichSprite, string whichObject returns real
+native GetSpriteModelObjectPositionLoc takes sprite whichSprite, string whichObject returns location
+native GetSpriteCurrentAnimationId takes sprite whichSprite returns integer
+native GetSpriteCurrentAnimationName takes sprite whichSprite returns string
+native SetSpriteAnimationWithRarityByIndex takes sprite whichSprite, integer animIndex, raritycontrol rarity returns nothing
+native SetSpriteAnimationWithRarity takes sprite whichSprite, string animationName, raritycontrol rarity returns nothing
+native SetSpriteAnimationByIndex takes sprite whichSprite, integer animIndex returns nothing
+native SetSpriteAnimation takes sprite whichSprite, string animationName returns nothing
+native QueueSpriteAnimationByIndex takes sprite whichSprite, integer animIndex returns nothing
+native QueueSpriteAnimation takes sprite whichSprite, string animationName returns nothing
+native GetSpriteAnimationOffsetPercent takes sprite whichSprite returns real
+native SetSpriteAnimationOffsetPercent takes sprite whichSprite, real percent returns nothing
+native IsSpriteAnimationFrozen takes sprite whichSprite returns boolean
+native SetSpriteAnimationFrozen takes sprite whichSprite, boolean isFreeze returns nothing
+native GetWar3ImageSprite takes war3image whichWar3Image returns sprite
+native GetWar3ImageSpriteFlag takes war3image whichWar3Image returns spriteflag
+native SetWar3ImageSpriteFlag takes war3image whichWar3Image, spriteflag whichDrawFlag, boolean isSet returns nothing
+native IsWar3ImageSpriteFlag takes war3image whichWar3Image, spriteflag whichDrawFlag returns boolean
+native GetWar3ImageScreenX takes war3image whichWar3Image returns real
+native GetWar3ImageScreenY takes war3image whichWar3Image returns real
+native SetWar3ImageOrientationEx takes war3image whichWar3Image, real yaw, real pitch, real roll, integer eulerOrder returns nothing
+native GetWar3ImageMaterialTexture takes war3image whichWar3Image, integer materialId, integer textureIndex returns string
+native SetWar3ImageMaterialTexture takes war3image whichWar3Image, string textureName, integer materialId, integer textureIndex returns nothing
+native GetWar3ImageTexture takes war3image whichWar3Image, integer textureIndex returns string
+native SetWar3ImageTexture takes war3image whichWar3Image, string textureName, integer textureIndex returns nothing
+native SetWar3ImageReplaceableTexture takes war3image whichWar3Image, string textureName, integer textureIndex returns nothing
+native GetWar3ImageModelObjectX takes war3image whichWar3Image, string whichObject returns real
+native GetWar3ImageModelObjectY takes war3image whichWar3Image, string whichObject returns real
+native GetWar3ImageModelObjectZ takes war3image whichWar3Image, string whichObject returns real
+native GetWar3ImageModelObjectPositionLoc takes war3image whichWar3Image, string whichObject returns location
+native GetSpecialEffectSprite takes effect whichEffect returns sprite
+native GetSpecialEffectSpriteFlag takes effect whichEffect returns spriteflag
+native SetSpecialEffectSpriteFlag takes effect whichEffect, spriteflag whichDrawFlag, boolean isSet returns nothing
+native IsSpecialEffectSpriteFlag takes effect whichEffect, spriteflag whichDrawFlag returns boolean
+native GetSpecialEffectScreenX takes effect whichEffect returns real
+native GetSpecialEffectScreenY takes effect whichEffect returns real
+native SetSpecialEffectOrientationEx takes effect whichEffect, real yaw, real pitch, real roll, integer eulerOrder returns nothing
+native GetSpecialEffectMaterialTexture takes effect whichEffect, integer materialId, integer textureIndex returns string
+native SetSpecialEffectMaterialTexture takes effect whichEffect, string textureName, integer materialId, integer textureIndex returns nothing
+native GetSpecialEffectTexture takes effect whichEffect, integer textureIndex returns string
+native SetSpecialEffectTexture takes effect whichEffect, string textureName, integer textureIndex returns nothing
+native SetSpecialEffectReplaceableTexture takes effect whichEffect, string textureName, integer textureIndex returns nothing
+native GetSpecialEffectModelObjectX takes effect whichEffect, string whichObject returns real
+native GetSpecialEffectModelObjectY takes effect whichEffect, string whichObject returns real
+native GetSpecialEffectModelObjectZ takes effect whichEffect, string whichObject returns real
+native GetSpecialEffectModelObjectPositionLoc takes effect whichEffect, string whichObject returns location
+native GetWidgetSprite takes widget whichWidget returns sprite
+native GetWidgetSpriteFlag takes widget whichWidget returns spriteflag
+native SetWidgetSpriteFlag takes widget whichWidget, spriteflag whichDrawFlag, boolean isSet returns nothing
+native IsWidgetSpriteFlag takes widget whichWidget, spriteflag whichDrawFlag returns boolean
+native GetWidgetScreenX takes widget whichWidget returns real
+native GetWidgetScreenY takes widget whichWidget returns real
+native SetWidgetOrientationEx takes widget whichWidget, real yaw, real pitch, real roll, integer eulerOrder returns nothing
+native GetWidgetMaterialTexture takes widget whichWidget, integer materialId, integer textureIndex returns string
+native SetWidgetMaterialTexture takes widget whichWidget, string textureName, integer materialId, integer textureIndex returns nothing
+native GetWidgetTexture takes widget whichWidget, integer textureIndex returns string
+native SetWidgetTexture takes widget whichWidget, string textureName, integer textureIndex returns nothing
+native SetWidgetReplaceableTexture takes widget whichWidget, string textureName, integer textureIndex returns nothing
+native GetWidgetModelObjectX takes widget whichWidget, string whichObject returns real
+native GetWidgetModelObjectY takes widget whichWidget, string whichObject returns real
+native GetWidgetModelObjectZ takes widget whichWidget, string whichObject returns real
+native GetWidgetModelObjectPositionLoc takes widget whichWidget, string whichObject returns location
+native GetDestructableSprite takes destructable whichDestructable returns sprite
+native GetDestructableSpriteFlag takes destructable whichDestructable returns spriteflag
+native SetDestructableSpriteFlag takes destructable whichDestructable, spriteflag whichDrawFlag, boolean isSet returns nothing
+native IsDestructableSpriteFlag takes destructable whichDestructable, spriteflag whichDrawFlag returns boolean
+native GetDestructableScreenX takes destructable whichDestructable returns real
+native GetDestructableScreenY takes destructable whichDestructable returns real
+native SetDestructableOrientationEx takes destructable whichDestructable, real yaw, real pitch, real roll, integer eulerOrder returns nothing
+native GetDestructableMaterialTexture takes destructable whichDestructable, integer materialId, integer textureIndex returns string
+native SetDestructableMaterialTexture takes destructable whichDestructable, string textureName, integer materialId, integer textureIndex returns nothing
+native GetDestructableTexture takes destructable whichDestructable, integer textureIndex returns string
+native SetDestructableTexture takes destructable whichDestructable, string textureName, integer textureIndex returns nothing
+native SetDestructableReplaceableTexture takes destructable whichDestructable, string textureName, integer textureIndex returns nothing
+native GetDestructableModelObjectX takes destructable whichDestructable, string whichObject returns real
+native GetDestructableModelObjectY takes destructable whichDestructable, string whichObject returns real
+native GetDestructableModelObjectZ takes destructable whichDestructable, string whichObject returns real
+native GetDestructableModelObjectPositionLoc takes destructable whichDestructable, string whichObject returns location
+native GetItemSprite takes item whichItem returns sprite
+native GetItemSpriteFlag takes item whichItem returns spriteflag
+native SetItemSpriteFlag takes item whichItem, spriteflag whichDrawFlag, boolean isSet returns nothing
+native IsItemSpriteFlag takes item whichItem, spriteflag whichDrawFlag returns boolean
+native GetItemScreenX takes item whichItem returns real
+native GetItemScreenY takes item whichItem returns real
+native SetItemOrientationEx takes item whichItem, real yaw, real pitch, real roll, integer eulerOrder returns nothing
+native GetItemMaterialTexture takes item whichItem, integer materialId, integer textureIndex returns string
+native SetItemMaterialTexture takes item whichItem, string textureName, integer materialId, integer textureIndex returns nothing
+native GetItemTexture takes item whichItem, integer textureIndex returns string
+native SetItemTexture takes item whichItem, string textureName, integer textureIndex returns nothing
+native SetItemReplaceableTexture takes item whichItem, string textureName, integer textureIndex returns nothing
+native GetItemModelObjectX takes item whichItem, string whichObject returns real
+native GetItemModelObjectY takes item whichItem, string whichObject returns real
+native GetItemModelObjectZ takes item whichItem, string whichObject returns real
+native GetItemModelObjectPositionLoc takes item whichItem, string whichObject returns location
+native GetUnitSprite takes unit whichUnit returns sprite
+native GetUnitSpriteFlag takes unit whichUnit returns spriteflag
+native SetUnitSpriteFlag takes unit whichUnit, spriteflag whichDrawFlag, boolean isSet returns nothing
+native IsUnitSpriteFlag takes unit whichUnit, spriteflag whichDrawFlag returns boolean
+native GetUnitMaterialTexture takes unit whichUnit, integer materialId, integer textureIndex returns string
+native SetUnitMaterialTexture takes unit whichUnit, string textureName, integer materialId, integer textureIndex returns nothing
+native GetUnitTexture takes unit whichUnit, integer textureIndex returns string
+native SetUnitTexture takes unit whichUnit, string textureName, integer textureIndex returns nothing
+native SetUnitReplaceableTexture takes unit whichUnit, string textureName, integer textureIndex returns nothing
+native GetUnitModelObjectX takes unit whichUnit, string whichObject returns real
+native GetUnitModelObjectY takes unit whichUnit, string whichObject returns real
+native GetUnitModelObjectZ takes unit whichUnit, string whichObject returns real
+native GetUnitModelObjectPositionLoc takes unit whichUnit, string whichObject returns location
+native SetUnitOrientationEx takes unit whichUnit, real yaw, real pitch, real roll, integer eulerOrder returns nothing
+native GetProjectileSprite takes projectile whichProjectile returns sprite
+native GetProjectileSpriteFlag takes projectile whichProjectile returns spriteflag
+native SetProjectileSpriteFlag takes projectile whichProjectile, spriteflag whichDrawFlag, boolean isSet returns nothing
+native IsProjectileSpriteFlag takes projectile whichProjectile, spriteflag whichDrawFlag returns boolean
+native GetProjectileScreenX takes projectile whichProjectile returns real
+native GetProjectileScreenY takes projectile whichProjectile returns real
+native SetProjectileOrientationEx takes projectile whichProjectile, real yaw, real pitch, real roll, integer eulerOrder returns nothing
+native GetProjectileMaterialTexture takes projectile whichProjectile, integer materialId, integer textureIndex returns string
+native SetProjectileMaterialTexture takes projectile whichProjectile, string textureName, integer materialId, integer textureIndex returns nothing
+native GetProjectileTexture takes projectile whichProjectile, integer textureIndex returns string
+native SetProjectileTexture takes projectile whichProjectile, string textureName, integer textureIndex returns nothing
+native SetProjectileReplaceableTexture takes projectile whichProjectile, string textureName, integer textureIndex returns nothing
+native GetProjectileModelObjectX takes projectile whichProjectile, string whichObject returns real
+native GetProjectileModelObjectY takes projectile whichProjectile, string whichObject returns real
+native GetProjectileModelObjectZ takes projectile whichProjectile, string whichObject returns real
+native GetProjectileModelObjectPositionLoc takes projectile whichProjectile, string whichObject returns location
+native GetFrameSprite takes framehandle whichFrame returns sprite
+native GetFrameSpriteScale takes framehandle whichFrame returns real
+native SetFrameSpriteScale takes framehandle whichFrame, real scale returns nothing
+native GetFrameSpriteTimeScale takes framehandle whichFrame returns real
+native SetFrameSpriteTimeScale takes framehandle whichFrame, real timescale returns nothing
+native GetFrameSpritePlayerColour takes framehandle whichFrame returns playercolor
+native SetFrameSpritePlayerColour takes framehandle whichFrame, playercolor color returns nothing
+native GetFrameSpriteAlpha takes framehandle whichFrame returns integer
+native SetFrameSpriteAlpha takes framehandle whichFrame, integer alpha returns nothing
+native GetFrameSpriteColour takes framehandle whichFrame returns integer
+native SetFrameSpriteColour takes framehandle whichFrame, integer colour returns nothing
+native SetFrameSpriteVertexColour takes framehandle whichFrame, integer red, integer green, integer blue, integer alpha returns nothing
+native SetFrameSpriteOrientationEx takes framehandle whichFrame, real yaw, real pitch, real roll, integer eulerOrder returns nothing
+native GetFrameSpriteYaw takes framehandle whichFrame returns real
+native SetFrameSpriteYaw takes framehandle whichFrame, real yaw returns nothing
+native GetFrameSpriteFacing takes framehandle whichFrame returns real
+native SetFrameSpriteFacing takes framehandle whichFrame, real facing returns nothing
+native GetFrameSpritePitch takes framehandle whichFrame returns real
+native SetFrameSpritePitch takes framehandle whichFrame, real pitch returns nothing
+native GetFrameSpriteRoll takes framehandle whichFrame returns real
+native SetFrameSpriteRoll takes framehandle whichFrame, real roll returns nothing
+native SetFrameSpriteOrientation takes framehandle whichFrame, real yaw, real pitch, real roll returns nothing
+native GetFrameSpriteMatrixScaleX takes framehandle whichFrame returns real
+native GetFrameSpriteMatrixScaleY takes framehandle whichFrame returns real
+native GetFrameSpriteMatrixScaleZ takes framehandle whichFrame returns real
+native SetFrameSpriteMatrixScale takes framehandle whichFrame, real sizeX, real sizeY, real sizeZ returns nothing
+native ResetFrameSpriteMatrix takes framehandle whichFrame returns nothing
+native GetFrameSpriteMaterialTexture takes framehandle whichFrame, integer materialId, integer textureIndex returns string
+native SetFrameSpriteMaterialTexture takes framehandle whichFrame, string textureName, integer materialId, integer textureIndex returns nothing
+native GetFrameSpriteTexture takes framehandle whichFrame, integer textureIndex returns string
+native SetFrameSpriteTexture takes framehandle whichFrame, string textureName, integer textureIndex returns nothing
+native SetFrameSpriteReplaceableTexture takes framehandle whichFrame, string textureName, integer textureIndex returns nothing
+native GetFrameSpriteModel takes framehandle whichFrame returns string
+native SetFrameSpriteModel takes framehandle whichFrame, string modelName returns nothing
+native SetFrameSpriteModelEx takes framehandle whichFrame, string modelName, integer playerColour returns nothing
+native GetFrameSpriteCurrentAnimationId takes framehandle whichFrame returns integer
+native GetFrameSpriteCurrentAnimationName takes framehandle whichFrame returns string
+native SetFrameSpriteAnimationWithRarityByIndex takes framehandle whichFrame, integer animIndex, raritycontrol rarity returns nothing
+native SetFrameSpriteAnimationByIndex takes framehandle whichFrame, integer animIndex returns nothing
+native QueueFrameSpriteAnimationByIndex takes framehandle whichFrame, integer animIndex returns nothing
+native SetFrameSpriteAnimationWithRarity takes framehandle whichFrame, string animationName, raritycontrol rarity returns nothing
+native SetFrameSpriteAnimation takes framehandle whichFrame, string animationName returns nothing
+native QueueFrameSpriteAnimation takes framehandle whichFrame, string animationName returns nothing
+native GetFrameSpriteAnimationOffsetPercent takes framehandle whichFrame returns real
+native SetFrameSpriteAnimationOffsetPercent takes framehandle whichFrame, real percent returns nothing
+native IsFrameSpriteAnimationFrozen takes framehandle whichFrame returns boolean
+native SetFrameSpriteAnimationFrozen takes framehandle whichFrame, boolean isFreeze returns nothing
+
+// UjAPI's: how a unit's shown and to whom, what's under the mouse
+// (src/game/unit_looks.rs), a type's fields (src/game/type_fields.rs).
+constant native ConvertBonusAttribute takes integer i returns bonusattribute
+native SetUnitPointValueByType takes integer unitTypeId, integer newPointValue returns nothing
+native HandleToUnit takes handle whichHandle returns unit
+native HandleToUnitstate takes handle whichHandle returns unitstate
+native HandleToUnitevent takes handle whichHandle returns unitevent
+native HandleToUnittype takes handle whichHandle returns unittype
+native GetFilterAbility takes nothing returns ability
+native GetEnumAbility takes nothing returns ability
+native CreateBuff takes integer buffTypeId returns buff
+native UnitAddBuff takes unit whichUnit, buff whichBuff returns boolean
+native UnitAddBuffEx takes unit whichUnit, buff whichBuff, boolean checkForDuplicates returns boolean
+native EnumUnitAbilities takes unit whichUnit, boolexpr whichBoolexpr, code whichCode returns boolean
+native GetFilterBuff takes nothing returns buff
+native GetEnumBuff takes nothing returns buff
+native EnumUnitBuffs takes unit whichUnit, boolexpr whichBoolexpr, code whichCode returns boolean
+native GetWidgetUnderCursor takes nothing returns widget
+native GetWidgetPortrait takes widget whichWidget returns string
+native SetWidgetPortrait takes widget whichWidget, string modelName returns nothing
+native GetDestructableUnderCursor takes nothing returns destructable
+native GetDestructablePortrait takes destructable whichDestructable returns string
+native SetDestructablePortrait takes destructable whichDestructable, string modelName returns nothing
+native GetItemUnderCursor takes nothing returns item
+native GetItemPortrait takes item whichItem returns string
+native SetItemPortrait takes item whichItem, string modelName returns nothing
+native GetUnitBaseIntegerFieldById takes integer unitTypeId, unitintegerfield whichField returns integer
+native SetUnitBaseIntegerFieldById takes integer unitTypeId, unitintegerfield whichField, integer value returns boolean
+native GetUnitBaseBooleanFieldById takes integer unitTypeId, unitbooleanfield whichField returns boolean
+native SetUnitBaseBooleanFieldById takes integer unitTypeId, unitbooleanfield whichField, boolean value returns boolean
+native GetUnitBaseRealFieldById takes integer unitTypeId, unitrealfield whichField returns real
+native SetUnitBaseRealFieldById takes integer unitTypeId, unitrealfield whichField, real value returns boolean
+native GetUnitBaseStringFieldById takes integer unitTypeId, unitstringfield whichField returns string
+native SetUnitBaseStringFieldById takes integer unitTypeId, unitstringfield whichField, string value returns boolean
+native GetUnitBaseWeaponIntegerFieldById takes integer unitTypeId, unitweaponintegerfield whichField, integer index returns integer
+native SetUnitBaseWeaponIntegerFieldById takes integer unitTypeId, unitweaponintegerfield whichField, integer index, integer value returns boolean
+native GetUnitBaseWeaponBooleanFieldById takes integer unitTypeId, unitweaponbooleanfield whichField, integer index returns boolean
+native SetUnitBaseWeaponBooleanFieldById takes integer unitTypeId, unitweaponbooleanfield whichField, integer index, boolean value returns boolean
+native GetUnitBaseWeaponRealFieldById takes integer unitTypeId, unitweaponrealfield whichField, integer index returns real
+native SetUnitBaseWeaponRealFieldById takes integer unitTypeId, unitweaponrealfield whichField, integer index, real value returns boolean
+native GetUnitBaseWeaponStringFieldById takes integer unitTypeId, unitweaponstringfield whichField, integer index returns string
+native SetUnitBaseWeaponStringFieldById takes integer unitTypeId, unitweaponstringfield whichField, integer index, string value returns boolean
+native GetUnitUnderCursor takes nothing returns unit
+native GetUnitImage takes unit whichUnit, integer index returns image
+native SetUnitImage takes unit whichUnit, integer index, image whichImage returns nothing
+native GetUnitUbersplat takes unit whichUnit returns ubersplat
+native SetUnitUbersplat takes unit whichUnit, ubersplat whichUbersplat returns nothing
+native UpdateUnitInvisibilityAlpha takes unit whichUnit returns nothing
+native IsUnitGhosted takes unit whichUnit returns boolean
+native SetUnitGhosted takes unit whichUnit, boolean state, real transitionTime returns nothing
+native SetUnitSelectable takes unit whichUnit, boolean selectable returns nothing
+native SetUnitTargetable takes unit whichUnit, boolean targetable returns nothing
+native IsUnitRevealed takes unit whichUnit returns boolean
+native GetUnitRevealedTo takes unit whichUnit returns integer
+native RevealUnit takes unit whichUnit, integer playerMask returns nothing
+native UnrevealUnit takes unit whichUnit returns nothing
+native IsUnitTruesightImmune takes unit whichUnit returns boolean
+native SetUnitTruesightImmuneState takes unit whichUnit, boolean state returns nothing
+native SetUnitVisibleByPlayer takes unit whichUnit, player whichPlayer, boolean flag returns nothing
+native SetUnitDetectableByPlayer takes unit whichUnit, player whichPlayer, boolean flag returns nothing
+native GetUnitBonusRealAttribute takes unit whichUnit, bonusattribute whichBonusAttribute, boolean checkFake, integer index returns real
+native GetUnitBonusIntegerAttribute takes unit whichUnit, bonusattribute whichBonusAttribute, boolean checkFake, integer index returns integer
+native GetUnitPortrait takes unit whichUnit returns string
+native SetUnitPortrait takes unit whichUnit, string modelName returns nothing
+native IsUnitAutoOrientationEnabled takes unit whichUnit returns boolean
+native UnitEnableAutoOrientation takes unit whichUnit, boolean enable returns nothing
+
 globals
     constant originframetype ORIGIN_FRAME_GAME_UI = ConvertOriginFrameType(0)
     constant originframetype ORIGIN_FRAME_COMMAND_BUTTON = ConvertOriginFrameType(1)
@@ -3467,4 +3777,71 @@ globals
     constant abilitytype ABILITY_TYPE_PHYSICAL = ConvertAbilityType(5)
     constant abilitytype ABILITY_TYPE_MAGICAL = ConvertAbilityType(6)
     constant abilitytype ABILITY_TYPE_AUTODISPEL = ConvertAbilityType(7)
+
+    // UjAPI's: what a sprite's drawn by.
+    constant spriteflag SPRITE_FLAG_NO_TRACK = ConvertSpriteFlag(1)
+    constant spriteflag SPRITE_FLAG_NO_CLICK = ConvertSpriteFlag(2)
+    constant spriteflag SPRITE_FLAG_NO_SELECT = ConvertSpriteFlag(4)
+    constant spriteflag SPRITE_FLAG_UNSELECTABLE = ConvertSpriteFlag(7)
+    constant spriteflag SPRITE_FLAG_STRUCTURE = ConvertSpriteFlag(8)
+    constant spriteflag SPRITE_FLAG_FLYER = ConvertSpriteFlag(128)
+    constant spriteflag SPRITE_FLAG_LINKED_MODEL = ConvertSpriteFlag(65536)
+    constant spriteflag SPRITE_FLAG_MANAGED_TIME = ConvertSpriteFlag(131072)
+    constant spriteflag SPRITE_FLAG_ABSOLUTE_TIME = ConvertSpriteFlag(262144)
+    constant spriteflag SPRITE_FLAG_PAUSED_TIME = ConvertSpriteFlag(524288)
+    constant spriteflag SPRITE_FLAG_IGNORE_FOG = ConvertSpriteFlag(1048576)
+    constant spriteflag SPRITE_FLAG_UPDATED = ConvertSpriteFlag(2097152)
+    constant spriteflag SPRITE_FLAG_UBER = ConvertSpriteFlag(4194304)
+    constant spriteflag SPRITE_FLAG_MINI = ConvertSpriteFlag(8388608)
+    constant spriteflag SPRITE_FLAG_VERTEX_COLOR_LINKED = ConvertSpriteFlag(16777216)
+    constant spriteflag SPRITE_FLAG_VERTEX_ALPHA_LINKED = ConvertSpriteFlag(33554432)
+    constant spriteflag SPRITE_FLAG_RESET_SEQ_TIME = ConvertSpriteFlag(67108864)
+    constant spriteflag SPRITE_FLAG_LOOKAT_CONSTRAIN_X = ConvertSpriteFlag(268435456)
+    constant spriteflag SPRITE_FLAG_LOOKAT_CONSTRAIN_Y = ConvertSpriteFlag(536870912)
+    constant spriteflag SPRITE_FLAG_LOOKAT_CONSTRAIN_Z = ConvertSpriteFlag(1073741824)
+    constant spriteflag SPRITE_FLAG_MAT_PROP_LINKED = ConvertSpriteFlag(0x80000000)
+
+    // UjAPI's: a unit's type's fields, what's added to a unit.
+    constant unitintegerfield UNIT_IF_STRENGTH_BASE = ConvertUnitIntegerField('ustr')
+    constant unitintegerfield UNIT_IF_AGILITY_BASE = ConvertUnitIntegerField('uagi')
+    constant unitintegerfield UNIT_IF_INTELLIGENCE_BASE = ConvertUnitIntegerField('uint')
+    constant unitintegerfield UNIT_IF_FOOD_USED = ConvertUnitIntegerField('ufoo')
+    constant unitintegerfield UNIT_IF_FOOD_PRODUCED = ConvertUnitIntegerField('ufma')
+    constant unitintegerfield UNIT_IF_GOLD_COST = ConvertUnitIntegerField('ugol')
+    constant unitintegerfield UNIT_IF_LUMBER_COST = ConvertUnitIntegerField('ulum')
+    constant unitintegerfield UNIT_IF_PROPER_NAMES_COUNT = ConvertUnitIntegerField('upru')
+    constant unitintegerfield UNIT_IF_HOTKEY = ConvertUnitIntegerField('uhot')
+    constant unitintegerfield UNIT_IF_TINTING_COLOR = ConvertUnitIntegerField('uclt')
+    constant unitintegerfield UNIT_IF_SEPARATION_GROUP_NUMBER = ConvertUnitIntegerField('urpg')
+    constant unitintegerfield UNIT_IF_SEPARATION_PARAMETER = ConvertUnitIntegerField('urpp')
+    constant unitintegerfield UNIT_IF_SEPARATION_PRIORITY = ConvertUnitIntegerField('urpr')
+    constant unitrealfield UNIT_RF_SIGHT_RADIUS_DAY = ConvertUnitRealField('usid')
+    constant unitrealfield UNIT_RF_SIGHT_RADIUS_NIGHT = ConvertUnitRealField('usin')
+    constant unitrealfield UNIT_RF_COLLISION_SIZE = ConvertUnitRealField('ucol')
+    constant unitrealfield UNIT_RF_HEIGHT = ConvertUnitRealField('umvh')
+    constant unitrealfield UNIT_RF_HEIGHT_MINIMUM = ConvertUnitRealField('umvf')
+    constant unitrealfield UNIT_RF_SPEED_BASE = ConvertUnitRealField('umvs')
+    constant unitrealfield UNIT_RF_SPEED_MINIMUM = ConvertUnitRealField('umis')
+    constant unitrealfield UNIT_RF_SPEED_MAXIMUM = ConvertUnitRealField('umas')
+    constant unitrealfield UNIT_RF_DEFENSE_BASE = ConvertUnitRealField('udfb')
+    constant unitbooleanfield UNIT_BF_SEPARATION_ENABLED = ConvertUnitBooleanField('urpo')
+    constant unitstringfield UNIT_SF_ICON_NORMAL = ConvertUnitStringField('uico')
+    constant unitstringfield UNIT_SF_MODEL = ConvertUnitStringField('umdl')
+    constant unitstringfield UNIT_SF_PORTRAIT = ConvertUnitStringField('upor')
+    constant unitstringfield UNIT_SF_SPECIAL = ConvertUnitStringField('uspa')
+    constant unitstringfield UNIT_SF_TOOLTIP_AWAKEN = ConvertUnitStringField('uawt')
+    constant unitstringfield UNIT_SF_TOOLTIP_NORMAL = ConvertUnitStringField('utip')
+    constant unitstringfield UNIT_SF_TOOLTIP_EXTENDED = ConvertUnitStringField('utub')
+    constant unitstringfield UNIT_SF_TOOLTIP_REVIVE = ConvertUnitStringField('utpr')
+    constant unitweaponintegerfield UNIT_WEAPON_IF_ATTACKS_ENABLED = ConvertUnitWeaponIntegerField('uaen')
+    constant unitweaponintegerfield UNIT_WEAPON_IF_ATTACK_WEAPON_TYPE = ConvertUnitWeaponIntegerField('ua1w')
+    constant unitweaponintegerfield UNIT_WEAPON_IF_ATTACK_DAMAGE_BASE_MINIMUM = ConvertUnitWeaponIntegerField('udm1')
+    constant unitweaponintegerfield UNIT_WEAPON_IF_ATTACK_DAMAGE_BASE_MAXIMUM = ConvertUnitWeaponIntegerField('udh1')
+    constant unitweaponrealfield UNIT_WEAPON_RF_ATTACK_RANGE_BUFFER = ConvertUnitWeaponRealField('urb1')
+    constant bonusattribute BONUS_ATTRIBUTE_ATTACK_DAMAGE = ConvertBonusAttribute(1)
+    constant bonusattribute BONUS_ATTRIBUTE_ATTACK_SPEED = ConvertBonusAttribute(3)
+    constant bonusattribute BONUS_ATTRIBUTE_ARMOUR = ConvertBonusAttribute(4)
+    constant bonusattribute BONUS_ATTRIBUTE_MOVE_SPEED = ConvertBonusAttribute(5)
+    constant bonusattribute BONUS_ATTRIBUTE_LIFE_FROM_STRENGTH = ConvertBonusAttribute(7)
+    constant bonusattribute BONUS_ATTRIBUTE_MANA_FROM_INTELLIGENCE = ConvertBonusAttribute(8)
 endglobals

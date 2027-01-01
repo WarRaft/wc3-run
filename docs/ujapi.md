@@ -2,7 +2,7 @@
 
 UjAPI has 2408 natives neither 1.26a nor Reforged has. Ours are being made by
 their names, so that a map written for UjAPI's AngelScript runs without it:
-1197 are here, and the author's AnimeCharacterFight runs on them (2026-12-31:
+1499 are here, and the author's AnimeCharacterFight runs on them (2026-12-31:
 the same pictures, a hero's spells, its replay with no turn different).
 Reforged's natives are by UjAPI's names too (`SAME`, `SAME_AS` in `src/game/jvm.rs`).
 
@@ -35,6 +35,10 @@ Reforged's natives are by UjAPI's names too (`SAME`, `SAME_AS` in `src/game/jvm.
 | a unit's weapons by index, armour, speed, growth, items, hero's part; `ReviveUnit`; widgets; `IsUnitPlaceableAtById`; time stamps, the fog's and pathing's beats | `unit_stats.rs` | `unit-stats` | below |
 | a unit's states, what it's kept from doing, its orders' target, timed life, rally point, killer; the selection; construction, upgrade, training, research | `unit_work.rs` | `unit-work` | below |
 | how a unit takes and gives items, what resists magic, what it gathers, its attack's timers, attacks with no order, its way of going, its orders' list, its type changed | `unit_ways.rs` | `unit-ways` | below |
+| sprites: a unit's, item's, destructable's, effect's, projectile's, frame's; made and attached ones; their flags | `sprites.rs` | `sprites` | below |
+| a model's textures, materials, replaceables, its points' places (`Get...ModelObjectX`) | `model_parts.rs`, `bones.rs` | `sprites` | below |
+| a unit's portrait, images on the ground, splat, standing by the slope; ghosted, revealed, hidden, not detected, selectable, targetable; what its attributes and items add; what's under the mouse | `unit_looks.rs` | `unit-looks` | below |
+| a unit's type's fields by its rawcode (`...BaseFieldById`), its points | `type_fields.rs` | `unit-looks` | below |
 | a damage's flags, types, the amount before the armour | `reforged_damage.rs` | `unit-stats` | below |
 
 **Frames.** What's set is kept and put again on the UI a load makes (`Set`, in
@@ -146,19 +150,49 @@ handle is put only where there's one of that number.
   the current one (its falls under our emulator).
 - **`GetUnitMagicResistByType`** isn't made: its is always 0.
 
+- **Sprites.** All of `SetSpriteOrientation`, `..Ex`, `ResetSpriteMatrix` work
+  (its: nothing); angles set one by one don't drift; the matrix's sizes are its
+  sizes; the colour is the colour (its: garbage). A place set of a unit's sprite
+  holds till the game puts the unit itself: it moves, a load (its: one frame).
+  One made has speed 1 and colour white at once (its: 0). One removed gives
+  nothing, is not there (its: what was in memory); `RemoveSprite` is for the
+  script's own, a unit's stays. Flags 0x10000, 0x400000, 0x800000 (whose it is,
+  its kind) can't be set, `SPRITE_FLAG_UPDATED` is never told: it's of this
+  player's screen. A thing's current animation is this player's too: which of
+  the stands the game takes by itself is each machine's own.
+- **Textures** are by the file's own numbers (its: only those its materials
+  use, so another count), and set (its: hangs). A file there isn't: a line in
+  the log, nothing changed.
+- **`RevealUnit`** shows it to the players of the mask (its: a crash).
+  `SetUnitVisibleByPlayer`, `SetUnitDetectableByPlayer` do what they say (its:
+  nothing seen). `SelectUnit` doesn't take a unit that's not selectable (its:
+  does). A ghost ended is the script's, not the unit's own ability's.
+- **`GetUnitImage`, `GetUnitUbersplat`** give -1 for none, as its, after a null
+  set too: 0 is the first image's number.
+- **What's added to a unit** (`GetUnitBonus...Attribute`): six of the attributes,
+  as its; the damage by the real one too; the integer one gives the number (its:
+  the real's bits).
+- **A type's fields**: angles in degrees (its: radians), the priority is what it
+  is (its: the real's bits), a weapon's least and most damage, range's buffer,
+  the way it moves are read (its: 0), spill's distance and radius aren't mixed
+  up, who raises is by the data. A set says whether it was (its: no for some
+  that were). A list of abilities can't be set.
+- **A buff put on a second unit** is another such: the first keeps its own (its:
+  one of both).
+- **`HandleToUnit`** of what isn't a unit: null (its: the handle).
+  `UnitReportContact` isn't made: its does nothing seen.
+
 `GetUnitSelected` is what this computer has selected, as its: another for each
 player until `SyncSelections`.
 
 ## Left
 
-1211, by subject: models in frames 40, frames 10, sprites 113, conversions and `HandleTo...` 92,
-doodads 79, trackables 73, effects and lightnings 55, the camera 53, items 49,
-triggers (`GetEventDamageExtra`, its extra types, `GetEventIsCritical`) 36, types' fields 40, text tags 37,
-buffs' arrays 35, abilities made and cast 32, orders 29, destructables 25,
-projectiles 20, text files 15, a variable synced by its name 12, units and
-heroes 31 (base fields by id, textures and models, what it's hidden from,
-`UnitReportContact`, `UpdateUnitInvisibilityAlpha`), the rest 274. By what maps
-use first: `jvm.j` hasn't it, the build names it.
+909, by subject: conversions and `HandleTo...` 100, doodads 79, trackables 77,
+the camera 50, buffs 45, effects and lightnings 40, text tags 37, items 32,
+triggers and events 31, abilities 28, orders 24, players 20, text files 15,
+variables synced 12, frames 9, destructables 9, projectiles 8, units and
+heroes 2, the rest 291. By what maps use first: `jvm.j` hasn't it, the build
+names it.
 
 Not to be made: what reaches the program's memory (`AddressToHandle`,
 `HandleToAddress`): a map stays in its sandbox.

@@ -16,14 +16,14 @@ use std::sync::{Arc, Mutex};
 
 /// The interface; units chosen by the player, their circles shown (its words,
 /// thiscall: the two; off, what's chosen is let go).
-const GAME_UI: u32 = 0x6FAB_4F80;
+pub(super) const GAME_UI: u32 = 0x6FAB_4F80;
 const ENABLE_SELECT: u32 = 0x6F2F_9290;
 const SELECTS: u32 = 0x2A0;
 const CIRCLES: u32 = 0x2A4;
 /// The world's frame, the minimap, the portrait.
-const WORLD: u32 = 0x3BC;
+pub(super) const WORLD: u32 = 0x3BC;
 const MINIMAP: u32 = 0x3C0;
-const PORTRAIT: u32 = 0x3F4;
+pub(super) const PORTRAIT: u32 = 0x3F4;
 
 /// A line of the chat (thiscall: the player's number, the text, to whom: 0
 /// all, 1 allies, 2 observers, 3 one; the seconds), the seconds the chat's
@@ -305,12 +305,12 @@ fn auto_scroll(c: &mut Call) -> u64 {
     0
 }
 
-fn save_frame(c: &mut Call) -> u64 {
+pub(super) fn save_frame(c: &mut Call) -> u64 {
     let [table, parent, child, frame, ..] = c.args();
     if frame == 0 { 0 } else { c.cpu.call(SAVE_NUMBER, &[table, parent, child, frame]) as u64 }
 }
 
-fn load_frame(c: &mut Call) -> u64 {
+pub(super) fn load_frame(c: &mut Call) -> u64 {
     let [table, parent, child, ..] = c.args();
     c.cpu.call(LOAD_NUMBER, &[table, parent, child]) as u64
 }
@@ -384,7 +384,7 @@ pub(super) fn locale_now(cpu: &mut dyn Cpu) -> &'static str {
 }
 
 /// A file of the game's, whole (Storm's SFileLoadFile, SFileUnloadFile).
-fn file(cpu: &mut dyn Cpu, name: &str) -> Option<Vec<u8>> {
+pub(super) fn file(cpu: &mut dyn Cpu, name: &str) -> Option<Vec<u8>> {
     let storm = crate::loader::find("storm.dll")?;
     let (load, unload) = (crate::loader::export(storm, "#279")?, crate::loader::export(storm, "#280")?);
     let at = frames::guest_cstr(name);

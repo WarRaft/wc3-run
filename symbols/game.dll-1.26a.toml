@@ -2449,8 +2449,9 @@ about = "The card filled in that table's order."
 
 [[function]]
 at = 0x6F27A950
-name = "Portrait_Model"
-about = "A unit's portrait: <its file>_portrait.mdx, else the model itself."
+name = "UnitUI_ReadTable"
+conv = "thiscall"
+about = "The table's every row read into the types' looks (Object_UI); a portrait is <its file>_portrait.mdx, else the model itself."
 
 [[function]]
 at = 0x6F5870C0
@@ -9995,3 +9996,273 @@ at = 0x6F26F8E0
 name = "Unit_Task"
 conv = "fastcall"
 about = "(unit): the first of its tasks, 0 none."
+
+[[function]]
+at = 0x6F28D7D0
+name = "Unit_FadeOut"
+conv = "thiscall"
+about = "(a real's place: how long) Made invisible once more: +0x114 counts, +0x5c's 0x1000000 while it is."
+
+[[function]]
+at = 0x6F28D9C0
+name = "Unit_FadeIn"
+conv = "thiscall"
+about = "(a real's place) Invisible once less."
+
+[[function]]
+at = 0x6F284950
+name = "Unit_InvisibleNow"
+conv = "thiscall"
+about = "Its invisibility taken on with no fading."
+
+[[function]]
+at = 0x6F284830
+name = "Unit_ShowFaded"
+conv = "fastcall"
+about = "(the unit) Its look's transparency by its invisibility and who looks."
+
+[[function]]
+at = 0x6F27A320
+name = "Unit_DetectedBy"
+conv = "thiscall"
+about = "(a player's number, which kinds: 1, 2) Whether the player's detectors reach it."
+
+[[function]]
+at = 0x6F27A380
+name = "Unit_Detectors"
+conv = "thiscall"
+about = "(which kinds) The players whose detectors reach it, bits."
+
+[[function]]
+at = 0x6F27A2B0
+name = "Detected_Less"
+conv = "thiscall"
+about = "(a player's number) One detector less."
+
+[[function]]
+at = 0x6F26F9E0
+name = "Unit_SharesSight"
+conv = "thiscall"
+about = "(a player's number) Whether the player sees by it, so sees it."
+
+[[function]]
+at = 0x6F284DA0
+name = "Unit_FindSharers"
+conv = "thiscall"
+about = "Who sees by it, anew: +0x148, +0x14c, players' bits."
+
+[[function]]
+at = 0x6F285080
+name = "Unit_SeenBy"
+conv = "thiscall"
+about = "(a player's number, how, by what) Whether the player sees it (its method +0xfc)."
+
+[[function]]
+at = 0x6F285110
+name = "Unit_SeenHere"
+conv = "thiscall"
+about = "Whether this computer's player sees it (its method +0x100): it's drawn by this."
+
+[[function]]
+at = 0x6F3A15F0
+name = "Invisible_Seen"
+conv = "fastcall"
+about = "Whether an invisible one's seen, by who detects it."
+
+[[function]]
+at = 0x6F2859F0
+name = "Unit_DropUberSplat"
+conv = "fastcall"
+about = "(the unit) The splat under it (+0x2d0, -1 none) taken off."
+
+[[function]]
+at = 0x6F26ED10
+name = "Unit_ShowOccluded"
+conv = "thiscall"
+about = "The mark of it behind something (+0x274, an image's number)."
+
+[[function]]
+at = 0x6F00D970
+name = "Image_Destroy"
+conv = "fastcall"
+about = "(an image's number)"
+
+[[function]]
+at = 0x6F00D990
+name = "Image_Show"
+conv = "fastcall"
+about = "(an image's number, whether)"
+
+[[function]]
+at = 0x6F00DA40
+name = "Image_Make"
+conv = "fastcall"
+about = "An image on the ground made: its number."
+
+[[function]]
+at = 0x6F267120
+name = "Widget_SetSelectable"
+conv = "thiscall"
+about = "(whether) Its +0x20's bit 2."
+
+[[function]]
+at = 0x6F311030
+name = "Reals_Room"
+conv = "thiscall"
+about = "(how many) The same of reals."
+
+[[function]]
+at = 0x6F00A740
+name = "Numbers_Room"
+conv = "thiscall"
+about = "(how many) The same of numbers."
+
+[[function]]
+at = 0x6F31CD60
+name = "Profile_Reals"
+conv = "fastcall"
+about = "A key's list of reals read from the profile."
+
+[[function]]
+at = 0x6F319240
+name = "Profile_Numbers"
+conv = "fastcall"
+about = "A key's list of numbers read from the profile."
+
+[[function]]
+at = 0x6F31CFD0
+name = "Profile_Hotkeys"
+conv = "fastcall"
+about = "A key's list of hotkeys read from the profile."
+
+[[function]]
+at = 0x6F33ADC0
+name = "Portrait_SetModel"
+conv = "thiscall"
+about = "(the model's file, ...) The portrait frame's model."
+
+[[function]]
+at = 0x6F4D4BD0
+name = "Sprite_Attach"
+conv = "thiscall"
+about = "(the other, the point's number ...) It's put on another's point: +0x24 what it's on, +0x2e the point, the flag 0x10000."
+
+[[function]]
+at = 0x6F4D3400
+name = "Sprite_Detach"
+conv = "thiscall"
+about = "Taken off what it's on."
+
+[[function]]
+at = 0x6F4D3390
+name = "Sprite_DetachPoint"
+conv = "thiscall"
+about = "What's on a point of it taken off."
+
+[[function]]
+at = 0x6F4D32A0
+name = "Sprite_SetParent"
+conv = "thiscall"
+about = "What it's on, set."
+
+[[function]]
+at = 0x6F4F0360
+name = "Sprite_ChildAdded"
+conv = "thiscall"
+about = "A node (+4 the next, +8 the sprite, +0xc its order) put in the list +0x7c, +0x80."
+
+[[function]]
+at = 0x6F4F0490
+name = "Sprite_ChildRemoved"
+conv = "thiscall"
+about = "The node taken out."
+
+[[function]]
+at = 0x6F4D9350
+name = "Sprite_Copy"
+conv = "thiscall"
+about = "Another's look taken on."
+
+[[function]]
+at = 0x6F4D9940
+name = "Sprite_Load"
+conv = "thiscall"
+about = "A model's file loaded into it."
+
+[[function]]
+at = 0x6F4D2C90
+name = "Sprite_DropModel"
+conv = "thiscall"
+about = "Its instance let go."
+
+[[function]]
+at = 0x6F4D7370
+name = "Sprite_AttachByWords"
+conv = "fastcall"
+about = "On another's point by its words ('hand right')."
+
+[[function]]
+at = 0x6F4D7480
+name = "Sprite_PointByWords"
+conv = "fastcall"
+about = "A point's number by its words."
+
+[[function]]
+at = 0x6F4D6570
+name = "Words_Find"
+conv = "fastcall"
+about = "A word's number in the table of a point's words."
+
+[[function]]
+at = 0x6F4D30D0
+name = "Sprite_Axes"
+conv = "thiscall"
+about = "(room for nine) Its axes in the world (its method +0x38)."
+
+[[function]]
+at = 0x6F4D3100
+name = "Sprite_Place"
+conv = "thiscall"
+about = "(room for three) Its place in the world (its method +0x3c)."
+
+[[function]]
+at = 0x6F506B20
+name = "Instance_SetReplaceable"
+conv = "thiscall"
+about = "(a replaceable's number, a texture)"
+
+[[function]]
+at = 0x6F506500
+name = "Instance_Attach"
+conv = "thiscall"
+about = "Another instance put on a point of it."
+
+[[function]]
+at = 0x6F506B50
+name = "Instance_Detach"
+conv = "thiscall"
+about = "The instance on a point taken off."
+
+[[function]]
+at = 0x6F5029C0
+name = "Instance_HasPoint"
+conv = "thiscall"
+about = "(a point's number)"
+
+[[function]]
+at = 0x6F505130
+name = "Material_Copy"
+conv = "stdcall"
+about = "An instance's own material of the model's: +4 references, +0xc, +0x10 its layers (0x24 each: +0x10 the device's texture, +0x1c, +0x20 its textures), +0x38 the model's."
+
+[[function]]
+at = 0x6F505330
+name = "Layer_SetTexture"
+conv = "thiscall"
+about = "A layer's texture replaced."
+
+[[function]]
+at = 0x6F50D8C0
+name = "Animation_Stop"
+conv = "thiscall"
+about = "(whether) An instance's animation held."

@@ -1070,6 +1070,7 @@ pub fn settle(cpu: &mut dyn Cpu) {
     crate::game::frame_events::listen_all(cpu);
     crate::game::frame_hud::settle(cpu);
     crate::game::reforged_interface::settle(cpu);
+    crate::game::sprites::frames_made(cpu);
     match CURSOR.load(std::sync::atomic::Ordering::Relaxed) {
         0 => {}
         c => put_cursor(cpu, c == 2),

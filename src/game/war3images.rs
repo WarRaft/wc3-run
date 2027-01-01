@@ -18,6 +18,7 @@ use super::reforged_camera::text;
 use super::reforged_effects::{self as effects, Look, is_effect};
 use super::reforged_unit_fields::in_fpu;
 use super::reforged_units as units;
+use super::sprites;
 use crate::cpu::{Call, Cpu};
 use crate::game::features::Native;
 use crate::{hook, mem, win::heap};
@@ -202,8 +203,11 @@ fn change(cpu: &mut dyn Cpu, o: u32, f: impl FnOnce(&mut Put)) {
     }
 }
 
-/// What a handle's of, not one gone: its object.
-fn thing(cpu: &mut dyn Cpu, handle: u32) -> Option<u32> {
+/// What a handle's of, not one gone: its object. (A sprite's is whose it is.)
+pub(super) fn thing(cpu: &mut dyn Cpu, handle: u32) -> Option<u32> {
+    if let Some(key) = sprites::key_of(handle) {
+        return sprites::thing_of(cpu, &key);
+    }
     let o = match hook::call_fast(cpu, WIDGET_OF, handle, 0, &[]) {
         0 => hook::call_fast(cpu, EFFECT_OF, handle, 0, &[]),
         o => o,
@@ -216,6 +220,18 @@ fn first(c: &mut Call) -> Option<u32> {
     thing(c.cpu, handle)
 }
 
+/// The handle of a native's first argument, of whose it is for a sprite's.
+fn own(c: &mut Call) -> u32 {
+    let h = c.arg(0);
+    match sprites::key_of(h) {
+        Some(_) => {
+            let o = thing(c.cpu, h);
+            super::handlelists::handle(c.cpu, o) as u32
+        }
+        None => h,
+    }
+}
+
 fn kind(o: u32) -> u32 {
     rd(o)
 }
@@ -223,22 +239,22 @@ fn kind(o: u32) -> u32 {
 /// Its sprite: a unit's and an effect's have more (`CSpriteUber`) than an
 /// item's and a destructable's (`CSpriteMini`); what's asked by methods
 /// both answer.
-fn sprite(o: u32) -> Option<u32> {
+pub(super) fn sprite(o: u32) -> Option<u32> {
     Some(rd(o + SPRITE)).filter(|&s| s != 0 && STEPS.contains(&rd(rd(s) + M_STEP)))
 }
 
 /// A native's real, None for one that's no number.
-fn number(c: &mut Call, n: u32) -> Option<f32> {
+pub(super) fn number(c: &mut Call, n: u32) -> Option<f32> {
     let at = c.arg(n);
     Some(real(at)).filter(|v| v.is_finite())
 }
 
-fn bits(r: f32) -> u64 {
+pub(super) fn bits(r: f32) -> u64 {
     r.to_bits() as u64
 }
 
 /// 0 to 360.
-fn degrees(radians: f32) -> f32 {
+pub(super) fn degrees(radians: f32) -> f32 {
     let d = radians.to_degrees() % 360.0;
     if d < 0.0 { d + 360.0 } else { d }
 }
@@ -250,7 +266,7 @@ fn native(c: &mut Call, f: u32, args: &[u32]) -> u32 {
 
 /// One on a handle and a real.
 fn with_real(c: &mut Call, f: u32, v: f32) -> u32 {
-    let h = c.arg(0);
+    let h = own(c);
     with(&[v.to_bits()], |at| c.cpu.call(f, &[h, at]))
 }
 
@@ -269,7 +285,7 @@ pub(super) fn at_place(cpu: &mut dyn Cpu, o: u32) -> [f32; 2] {
 
 /// A function of the game's that leaves a real in the FPU (thiscall, four
 /// words), the real taken.
-fn asked(cpu: &mut dyn Cpu, f: u32, this: u32, args: [u32; 4]) -> f32 {
+pub(super) fn asked(cpu: &mut dyn Cpu, f: u32, this: u32, args: [u32; 4]) -> f32 {
     static STUB: AtomicU32 = AtomicU32::new(0);
     let mut stub = STUB.load(Ordering::Relaxed);
     if stub == 0 {
@@ -352,7 +368,7 @@ fn y(c: &mut Call) -> u64 {
 /// whatever the ground (`SetSpecialEffectPosition`). A destructable takes no
 /// ground there: what's blocked is where it was made.
 fn move_to(c: &mut Call, x: Option<f32>, y: Option<f32>) {
-    let h = c.arg(0);
+    let h = own(c);
     let Some(o) = first(c) else { return };
     let now = at_place(c.cpu, o);
     let to = [x.unwrap_or(now[0]), y.unwrap_or(now[1])];
@@ -399,7 +415,7 @@ fn set_position(c: &mut Call) -> u64 {
 }
 
 /// A location's x and y.
-fn location(c: &mut Call, n: u32) -> Option<[f32; 2]> {
+pub(super) fn location(c: &mut Call, n: u32) -> Option<[f32; 2]> {
     let l = c.arg(n);
     (l != 0).then(|| [N_LOCATION_X, N_LOCATION_Y].map(|f| f32::from_bits(c.cpu.call(f, &[l]))))
 }
@@ -573,7 +589,7 @@ fn turn(c: &mut Call, f: impl FnOnce(&mut Look)) -> u64 {
 
 /// A unit's own turn: at once, or as it turns.
 fn face(c: &mut Call, degrees: f32, now: bool) {
-    let h = c.arg(0);
+    let h = own(c);
     match first(c) {
         Some(o) if kind(o) == A_UNIT => {
             if now {
@@ -595,15 +611,15 @@ fn set_facing(c: &mut Call) -> u64 {
     0
 }
 
-fn set_yaw(c: &mut Call) -> u64 {
+pub(super) fn set_yaw(c: &mut Call) -> u64 {
     if let Some(v) = number(c, 1) {
         face(c, v, true);
     }
     0
 }
 
-fn yaw(c: &mut Call) -> u64 {
-    let h = c.arg(0);
+pub(super) fn yaw(c: &mut Call) -> u64 {
+    let h = own(c);
     match first(c) {
         Some(o) if kind(o) == A_UNIT => c.cpu.call(N_UNIT_FACING, &[h]) as u64,
         Some(o) => bits(degrees(look(c.cpu, o).turn[0])),
@@ -611,32 +627,37 @@ fn yaw(c: &mut Call) -> u64 {
     }
 }
 
-fn angle<const AXIS: usize>(c: &mut Call) -> u64 {
+pub(super) fn angle<const AXIS: usize>(c: &mut Call) -> u64 {
     first(c).map_or(0, |o| bits(degrees(look(c.cpu, o).turn[AXIS])))
 }
 
-fn set_angle<const AXIS: usize>(c: &mut Call) -> u64 {
+pub(super) fn set_angle<const AXIS: usize>(c: &mut Call) -> u64 {
     let Some(v) = number(c, 1) else { return 0 };
     turn(c, |l| l.turn[AXIS] = v.to_radians())
 }
 
-fn set_orientation(c: &mut Call) -> u64 {
+pub(super) fn set_orientation(c: &mut Call) -> u64 {
     let (Some(yaw), Some(pitch), Some(roll)) = (number(c, 1), number(c, 2), number(c, 3)) else { return 0 };
-    face(c, yaw, true);
-    turn(c, |l| l.turn = [l.turn[0], pitch.to_radians(), roll.to_radians()])
+    orient(c, [yaw, pitch, roll]);
+    0
 }
 
-fn size<const AXIS: usize>(c: &mut Call) -> u64 {
+pub(super) fn orient(c: &mut Call, [yaw, pitch, roll]: [f32; 3]) {
+    face(c, yaw, true);
+    turn(c, |l| l.turn = [l.turn[0], pitch.to_radians(), roll.to_radians()]);
+}
+
+pub(super) fn size<const AXIS: usize>(c: &mut Call) -> u64 {
     first(c).map_or(0, |o| bits(look(c.cpu, o).size[AXIS]))
 }
 
-fn set_matrix(c: &mut Call) -> u64 {
+pub(super) fn set_matrix(c: &mut Call) -> u64 {
     let (Some(x), Some(y), Some(z)) = (number(c, 1), number(c, 2), number(c, 3)) else { return 0 };
     turn(c, |l| l.size = [x, y, z])
 }
 
 /// Its turns and size all as they were (a unit keeps its way).
-fn reset_matrix(c: &mut Call) -> u64 {
+pub(super) fn reset_matrix(c: &mut Call) -> u64 {
     // (An item, a tree stands turned of itself: to be turned none is kept.)
     let turned = first(c).is_some_and(|o| [AN_ITEM, A_DESTRUCTABLE].contains(&kind(o)));
     turn(c, |l| *l = Look { tags: std::mem::take(&mut l.tags), uj: turned, ..Look::default() })
@@ -660,7 +681,7 @@ fn of_sprite(c: &mut Call, m: u32) -> u64 {
     })
 }
 
-fn scale(c: &mut Call) -> u64 {
+pub(super) fn scale(c: &mut Call) -> u64 {
     of_sprite(c, M_SCALE_NOW)
 }
 
@@ -674,20 +695,20 @@ fn set_on_sprite(c: &mut Call, m: u32) -> u64 {
     0
 }
 
-fn set_scale(c: &mut Call) -> u64 {
+pub(super) fn set_scale(c: &mut Call) -> u64 {
     set_on_sprite(c, M_SCALE)
 }
 
 // Its look.
 
-fn speed(c: &mut Call) -> u64 {
+pub(super) fn speed(c: &mut Call) -> u64 {
     match first(c) {
         Some(o) if kind(o) == A_UNIT => rd(o + UNIT_SPEED) as u64,
         _ => of_sprite(c, M_SPEED_NOW),
     }
 }
 
-fn set_speed(c: &mut Call) -> u64 {
+pub(super) fn set_speed(c: &mut Call) -> u64 {
     if first(c).is_some_and(|o| kind(o) == A_UNIT) {
         if let Some(v) = number(c, 1) {
             with_real(c, N_UNIT_SPEED, v);
@@ -698,7 +719,7 @@ fn set_speed(c: &mut Call) -> u64 {
 }
 
 /// ARGB.
-fn tint(c: &mut Call) -> u64 {
+pub(super) fn tint(c: &mut Call) -> u64 {
     match first(c) {
         Some(o) if kind(o) == A_UNIT => rd(o + UNIT_TINT) as u64,
         Some(o) if is_effect(o) => sprite(o).map_or(0, |s| rd(s + TINT)) as u64,
@@ -709,7 +730,7 @@ fn tint(c: &mut Call) -> u64 {
 }
 
 fn paint(c: &mut Call, argb: u32) {
-    let h = c.arg(0);
+    let h = own(c);
     let [a, r, g, b] = argb.to_be_bytes().map(u32::from);
     match first(c) {
         Some(o) if kind(o) == A_UNIT => drop(native(c, N_UNIT_TINT, &[h, r, g, b, a])),
@@ -733,27 +754,27 @@ fn tint_item(cpu: &mut dyn Cpu, o: u32, argb: u32) {
     }
 }
 
-fn set_tint(c: &mut Call) -> u64 {
+pub(super) fn set_tint(c: &mut Call) -> u64 {
     let part = |v: u32| (v as i32).clamp(0, 255) as u8;
     let [r, g, b, a] = [1, 2, 3, 4].map(|n| part(c.arg(n)));
     paint(c, u32::from_be_bytes([a, r, g, b]));
     0
 }
 
-fn set_colour(c: &mut Call) -> u64 {
+pub(super) fn set_colour(c: &mut Call) -> u64 {
     let argb = c.arg(1);
     paint(c, argb);
     0
 }
 
-fn set_alpha(c: &mut Call) -> u64 {
+pub(super) fn set_alpha(c: &mut Call) -> u64 {
     let a = (c.arg(1) as i32).clamp(0, 255) as u32;
     let now = tint(c) as u32;
     paint(c, now & 0xFF_FFFF | a << 24);
     0
 }
 
-fn player_colour(c: &mut Call) -> u64 {
+pub(super) fn player_colour(c: &mut Call) -> u64 {
     first(c).map_or(0, |o| rd(o + COLOR) & 0xFF) as u64
 }
 
@@ -770,7 +791,7 @@ fn is_visible(c: &mut Call) -> u64 {
 }
 
 fn set_visible(c: &mut Call) -> u64 {
-    let (h, on) = (c.arg(0), (c.arg(1) != 0) as u32);
+    let (h, on) = (own(c), (c.arg(1) != 0) as u32);
     let Some(o) = first(c) else { return 0 };
     let f = match kind(o) {
         A_UNIT => N_SHOW_UNIT,
@@ -789,7 +810,7 @@ fn set_visible(c: &mut Call) -> u64 {
 }
 
 fn is_invulnerable(c: &mut Call) -> u64 {
-    let h = c.arg(0);
+    let h = own(c);
     let Some(o) = first(c) else { return 0 };
     match kind(o) {
         A_UNIT => units::invulnerable(c),
@@ -800,7 +821,7 @@ fn is_invulnerable(c: &mut Call) -> u64 {
 }
 
 fn set_invulnerable(c: &mut Call) -> u64 {
-    let (h, on) = (c.arg(0), (c.arg(1) != 0) as u32);
+    let (h, on) = (own(c), (c.arg(1) != 0) as u32);
     let Some(o) = first(c) else { return 0 };
     let f = match kind(o) {
         A_UNIT => N_SAFE_UNIT,
@@ -817,12 +838,17 @@ fn set_invulnerable(c: &mut Call) -> u64 {
 
 /// The file its model's of, as the game was asked for it.
 fn model_of(o: u32) -> String {
-    let file = sprite(o).map_or(0, |s| rd(s + FILE));
+    sprite(o).map_or(String::new(), file_of)
+}
+
+/// The file of a sprite's model, "" for none.
+pub(super) fn file_of(s: u32) -> String {
+    let file = rd(s + FILE);
     let name = if file == 0 { 0 } else { rd(file + FILE_NAME) };
     if name == 0 { String::new() } else { unsafe { mem::read_text(name) } }
 }
 
-fn model(c: &mut Call) -> u64 {
+pub(super) fn model(c: &mut Call) -> u64 {
     let name = first(c).map(model_of).unwrap_or_default();
     super::frames::give_string(c.cpu, name)
 }
@@ -833,7 +859,7 @@ fn put_model(cpu: &mut dyn Cpu, o: u32, file: &str) {
     heap::free(name);
 }
 
-fn set_model(c: &mut Call) -> u64 {
+pub(super) fn set_model(c: &mut Call) -> u64 {
     let file = c.arg(1);
     let file = text(c.cpu, file);
     if let Some(o) = first(c).filter(|_| !file.is_empty()) {
@@ -844,7 +870,7 @@ fn set_model(c: &mut Call) -> u64 {
 }
 
 /// With a player's colour, for one that is.
-fn set_model_ex(c: &mut Call) -> u64 {
+pub(super) fn set_model_ex(c: &mut Call) -> u64 {
     set_model(c);
     let color = c.arg(2);
     if let Some(o) = first(c).filter(|_| color < 16) {
@@ -859,8 +885,12 @@ fn set_model_ex(c: &mut Call) -> u64 {
 /// sprite's instance, its number, where the model has it.
 fn played(c: &mut Call) -> Option<(u32, u32, u32)> {
     let s = first(c).and_then(sprite)?;
+    played_by(c.cpu, s)
+}
+
+fn played_by(cpu: &mut dyn Cpu, s: u32) -> Option<(u32, u32, u32)> {
     if rd(s + ANIMATION) as u16 == 0xFFFE {
-        hook::call_fast(c.cpu, BEGIN, s, 0, &[]);
+        hook::call_fast(cpu, BEGIN, s, 0, &[]);
     }
     let (instance, n) = (rd(s + INSTANCE), rd(s + ANIMATION) as i16);
     let animated = if instance == 0 { 0 } else { rd(instance + ANIMATED) };
@@ -875,6 +905,14 @@ fn animation(c: &mut Call) -> u64 {
     played(c).map_or(0, |p| p.1) as u64
 }
 
+pub(super) fn animation_by(cpu: &mut dyn Cpu, s: u32) -> u32 {
+    played_by(cpu, s).map_or(0, |p| p.1)
+}
+
+pub(super) fn animation_name_by(cpu: &mut dyn Cpu, s: u32) -> String {
+    played_by(cpu, s).map(|(_, _, of)| unsafe { mem::read_text(of + ANIMATION_NAME) }).unwrap_or_default()
+}
+
 fn animation_name(c: &mut Call) -> u64 {
     let name = played(c).map(|(_, _, of)| unsafe { mem::read_text(of + ANIMATION_NAME) });
     super::frames::give_string(c.cpu, name.unwrap_or_default())
@@ -882,23 +920,39 @@ fn animation_name(c: &mut Call) -> u64 {
 
 /// How far it is, 0 to 1. The screen's: not the same on every machine.
 fn offset(c: &mut Call) -> u64 {
-    let Some((instance, n, of)) = played(c) else { return 0 };
+    let p = played(c);
+    bits(offset_of(p))
+}
+
+pub(super) fn offset_by(cpu: &mut dyn Cpu, s: u32) -> f32 {
+    let p = played_by(cpu, s);
+    offset_of(p)
+}
+
+fn offset_of(p: Option<(u32, u32, u32)>) -> f32 {
+    let Some((instance, n, of)) = p else { return 0.0 };
     let (from, to) = (rd(of) as i32, rd(of + 4) as i32);
     let now = rd(rd(rd(instance + ANIMATED) + TIMES) + n * 16) as i32;
-    if to <= from { 0 } else { bits(((now - from) as f32 / (to - from) as f32).clamp(0.0, 1.0)) }
+    if to <= from { 0.0 } else { ((now - from) as f32 / (to - from) as f32).clamp(0.0, 1.0) }
 }
 
 fn set_offset(c: &mut Call) -> u64 {
-    if let (Some((instance, n, of)), Some(v)) = (played(c), number(c, 1)) {
-        let long = (rd(of + 4) as i32 - rd(of) as i32).max(0);
-        hook::call_fast(c.cpu, TIME, instance, n, &[(v.clamp(0.0, 1.0) * long as f32).round() as u32]);
+    if let (Some(s), Some(v)) = (first(c).and_then(sprite), number(c, 1)) {
+        set_offset_by(c.cpu, s, v);
     }
     0
 }
 
+pub(super) fn set_offset_by(cpu: &mut dyn Cpu, s: u32, v: f32) {
+    if let Some((instance, n, of)) = played_by(cpu, s) {
+        let long = (rd(of + 4) as i32 - rd(of) as i32).max(0);
+        hook::call_fast(cpu, TIME, instance, n, &[(v.clamp(0.0, 1.0) * long as f32).round() as u32]);
+    }
+}
+
 /// By a text's words: a unit's as `SetUnitAnimation`'s.
 fn by_name(c: &mut Call, unit: u32, how: u32, rarity: Option<u32>) -> u64 {
-    let (h, name) = (c.arg(0), c.arg(1));
+    let (h, name) = (own(c), c.arg(1));
     let Some((o, s)) = first(c).and_then(|o| Some((o, sprite(o)?))) else { return 0 };
     if kind(o) == A_UNIT {
         let args = [h, name, rarity.unwrap_or(0)];
@@ -911,16 +965,16 @@ fn by_name(c: &mut Call, unit: u32, how: u32, rarity: Option<u32>) -> u64 {
     0
 }
 
-fn set_animation(c: &mut Call) -> u64 {
+pub(super) fn set_animation(c: &mut Call) -> u64 {
     by_name(c, N_ANIMATE_UNIT, 0, None)
 }
 
-fn queue_animation(c: &mut Call) -> u64 {
+pub(super) fn queue_animation(c: &mut Call) -> u64 {
     by_name(c, N_QUEUE_UNIT, 2, None)
 }
 
 /// (`RARITY_RARE` 1: the rarest there is.)
-fn set_animation_rarity(c: &mut Call) -> u64 {
+pub(super) fn set_animation_rarity(c: &mut Call) -> u64 {
     let rarity = c.arg(2);
     by_name(c, N_ANIMATE_UNIT_RARITY, if rarity == 1 { 0x20 } else { 0x10 }, Some(rarity))
 }
@@ -933,19 +987,19 @@ fn by_number(c: &mut Call, how: u32) -> u64 {
     0
 }
 
-fn set_animation_by_index(c: &mut Call) -> u64 {
+pub(super) fn set_animation_by_index(c: &mut Call) -> u64 {
     by_number(c, 0)
 }
 
-fn queue_animation_by_index(c: &mut Call) -> u64 {
+pub(super) fn queue_animation_by_index(c: &mut Call) -> u64 {
     by_number(c, 2)
 }
 
-fn is_frozen(c: &mut Call) -> u64 {
+pub(super) fn is_frozen(c: &mut Call) -> u64 {
     first(c).map_or(0, |o| rd(o + COLOR) >> 31) as u64
 }
 
-fn set_frozen(c: &mut Call) -> u64 {
+pub(super) fn set_frozen(c: &mut Call) -> u64 {
     let on = (c.arg(1) != 0) as u32;
     if let Some(o) = first(c) {
         method(c.cpu, o, M_STOP, &[on, 1]);

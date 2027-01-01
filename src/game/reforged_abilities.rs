@@ -819,7 +819,7 @@ fn unit_ability_of(c: &mut Call) -> u64 {
 
 /// Those a script goes through: not what every unit has of the game's (the
 /// attack, the move, the hero, the building).
-fn listed(c: &mut Call) -> Vec<u32> {
+pub(super) fn listed(c: &mut Call) -> Vec<u32> {
     of_unit(c, false).into_iter().filter(|a| !matches!(&rd(a + TYPE).to_be_bytes(), b"Aatk" | b"Amov" | b"AHer" | [b'A', _, b'b', b'u'])).collect()
 }
 

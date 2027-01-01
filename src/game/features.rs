@@ -170,6 +170,8 @@ pub fn map_opened(path: &std::path::Path) {
     super::unit_stats::forget();
     super::unit_work::forget();
     super::unit_ways::forget();
+    super::unit_looks::forget();
+    super::type_fields::forget();
     super::reforged_damage::forget();
     super::reforged_abilities::forget();
     super::reforged_texts::forget();
@@ -179,6 +181,7 @@ pub fn map_opened(path: &std::path::Path) {
     super::reforged_unit_fields::forget();
     super::reforged_effects::forget();
     super::war3images::forget();
+    super::sprites::forget();
     super::handlelists::forget();
     super::handles::forget();
     super::deaths::forget();
@@ -272,6 +275,7 @@ pub fn install(cpu: &mut dyn Cpu) {
     // (Its copies are of what the next hooks.)
     super::projectiles::install(cpu);
     super::unit_ways::install(cpu);
+    super::unit_looks::install(cpu);
     super::deaths::install(cpu);
     super::reforged_damage::install(cpu);
     super::reforged_abilities::install(cpu);

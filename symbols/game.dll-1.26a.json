@@ -66,6 +66,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F00A740",
+      "name": "Numbers_Room",
+      "conv": "thiscall",
+      "about": "(how many) The same of numbers.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F00B3A0",
       "name": "Sha1_Block",
       "about": "SHA-1's computing (a map's checksum as it loads).",
@@ -77,6 +85,22 @@
       "name": "Matrix3_Apply",
       "conv": "fastcall",
       "about": "(ECX where to, EDX a point; a 3x3).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F00D970",
+      "name": "Image_Destroy",
+      "conv": "fastcall",
+      "about": "(an image's number)",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F00D990",
+      "name": "Image_Show",
+      "conv": "fastcall",
+      "about": "(an image's number, whether)",
       "status": "replaced",
       "source": "manual"
     },
@@ -93,6 +117,14 @@
       "name": "Image_SetPlace",
       "conv": "fastcall",
       "about": "(an image, a place) Terrain_SetCoverPlace of the world's ground.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F00DA40",
+      "name": "Image_Make",
+      "conv": "fastcall",
+      "about": "An image on the ground made: its number.",
       "status": "replaced",
       "source": "manual"
     },
@@ -1775,6 +1807,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F267120",
+      "name": "Widget_SetSelectable",
+      "conv": "thiscall",
+      "about": "(whether) Its +0x20's bit 2.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F267690",
       "name": "Destructable_Axes",
       "conv": "fastcall",
@@ -1987,6 +2027,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F26ED10",
+      "name": "Unit_ShowOccluded",
+      "conv": "thiscall",
+      "about": "The mark of it behind something (+0x274, an image's number).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F26F190",
       "name": "MoveType_Pathing",
       "conv": "fastcall",
@@ -2007,6 +2055,14 @@
       "name": "Unit_Task",
       "conv": "fastcall",
       "about": "(unit): the first of its tasks, 0 none.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F26F9E0",
+      "name": "Unit_SharesSight",
+      "conv": "thiscall",
+      "about": "(a player's number) Whether the player sees by it, so sees it.",
       "status": "replaced",
       "source": "manual"
     },
@@ -2075,6 +2131,30 @@
       "source": "manual"
     },
     {
+      "at": "0x6F27A2B0",
+      "name": "Detected_Less",
+      "conv": "thiscall",
+      "about": "(a player's number) One detector less.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F27A320",
+      "name": "Unit_DetectedBy",
+      "conv": "thiscall",
+      "about": "(a player's number, which kinds: 1, 2) Whether the player's detectors reach it.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F27A380",
+      "name": "Unit_Detectors",
+      "conv": "thiscall",
+      "about": "(which kinds) The players whose detectors reach it, bits.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F27A4E0",
       "name": "Unit_ChangeSight",
       "conv": "thiscall",
@@ -2084,8 +2164,9 @@
     },
     {
       "at": "0x6F27A950",
-      "name": "Portrait_Model",
-      "about": "A unit's portrait: <its file>_portrait.mdx, else the model itself.",
+      "name": "UnitUI_ReadTable",
+      "conv": "thiscall",
+      "about": "The table's every row read into the types' looks (Object_UI); a portrait is <its file>_portrait.mdx, else the model itself.",
       "status": "replaced",
       "source": "manual"
     },
@@ -2233,6 +2314,46 @@
       "source": "manual"
     },
     {
+      "at": "0x6F284830",
+      "name": "Unit_ShowFaded",
+      "conv": "fastcall",
+      "about": "(the unit) Its look's transparency by its invisibility and who looks.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F284950",
+      "name": "Unit_InvisibleNow",
+      "conv": "thiscall",
+      "about": "Its invisibility taken on with no fading.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F284DA0",
+      "name": "Unit_FindSharers",
+      "conv": "thiscall",
+      "about": "Who sees by it, anew: +0x148, +0x14c, players' bits.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F285080",
+      "name": "Unit_SeenBy",
+      "conv": "thiscall",
+      "about": "(a player's number, how, by what) Whether the player sees it (its method +0xfc).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F285110",
+      "name": "Unit_SeenHere",
+      "conv": "thiscall",
+      "about": "Whether this computer's player sees it (its method +0x100): it's drawn by this.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F285910",
       "name": "Unit_AddTypeWords",
       "conv": "thiscall",
@@ -2245,6 +2366,14 @@
       "name": "Unit_RemoveTypeWords",
       "conv": "thiscall",
       "about": "(the unit; a type).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2859F0",
+      "name": "Unit_DropUberSplat",
+      "conv": "fastcall",
+      "about": "(the unit) The splat under it (+0x2d0, -1 none) taken off.",
       "status": "replaced",
       "source": "manual"
     },
@@ -2325,6 +2454,22 @@
       "name": "Unit_OrderHolds",
       "conv": "thiscall",
       "about": "Whether a queued order can still be begun (its target there, seen ...).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F28D7D0",
+      "name": "Unit_FadeOut",
+      "conv": "thiscall",
+      "about": "(a real's place: how long) Made invisible once more: +0x114 counts, +0x5c's 0x1000000 while it is.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F28D9C0",
+      "name": "Unit_FadeIn",
+      "conv": "thiscall",
+      "about": "(a real's place) Invisible once less.",
       "status": "replaced",
       "source": "manual"
     },
@@ -5076,6 +5221,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F311030",
+      "name": "Reals_Room",
+      "conv": "thiscall",
+      "about": "(how many) The same of reals.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F314C80",
       "name": "Sprite_SetPlayerColor",
       "conv": "fastcall",
@@ -5088,6 +5241,14 @@
       "name": "Playing_Start",
       "conv": "fastcall",
       "about": "(the playing; whether it fades in, from 0 by its rate a tick).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F319240",
+      "name": "Profile_Numbers",
+      "conv": "fastcall",
+      "about": "A key's list of numbers read from the profile.",
       "status": "replaced",
       "source": "manual"
     },
@@ -5114,6 +5275,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F31CD60",
+      "name": "Profile_Reals",
+      "conv": "fastcall",
+      "about": "A key's list of reals read from the profile.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F31CDF0",
       "name": "Profile_Texts",
       "conv": "fastcall",
@@ -5126,6 +5295,14 @@
       "name": "Profile_TextsMarked",
       "conv": "fastcall",
       "about": "The same, each a copy with its marks worked out (Text_Marks).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F31CFD0",
+      "name": "Profile_Hotkeys",
+      "conv": "fastcall",
+      "about": "A key's list of hotkeys read from the profile.",
       "status": "replaced",
       "source": "manual"
     },
@@ -5752,6 +5929,14 @@
       "name": "Minimap_SetAltIcon",
       "conv": "thiscall",
       "about": "(a texture's path): what UnitSetUsesAltIcon's units are drawn by.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F33ADC0",
+      "name": "Portrait_SetModel",
+      "conv": "thiscall",
+      "about": "(the model's file, ...) The portrait frame's model.",
       "status": "replaced",
       "source": "manual"
     },
@@ -6390,6 +6575,14 @@
       "name": "BuildMode_Clicked",
       "conv": "thiscall",
       "about": "The place to build at chosen.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F3A15F0",
+      "name": "Invisible_Seen",
+      "conv": "fastcall",
+      "about": "Whether an invisible one's seen, by who detects it.",
       "status": "replaced",
       "source": "manual"
     },
@@ -17490,6 +17683,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F4D2C90",
+      "name": "Sprite_DropModel",
+      "conv": "thiscall",
+      "about": "Its instance let go.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F4D2CF0",
       "name": "Sprite_Frame",
       "conv": "fastcall",
@@ -17518,6 +17719,22 @@
       "name": "Sprite_SetBlend",
       "conv": "thiscall",
       "about": "(the sprite; a real): the seconds between two animations.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4D30D0",
+      "name": "Sprite_Axes",
+      "conv": "thiscall",
+      "about": "(room for nine) Its axes in the world (its method +0x38).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4D3100",
+      "name": "Sprite_Place",
+      "conv": "thiscall",
+      "about": "(room for three) Its place in the world (its method +0x3c).",
       "status": "replaced",
       "source": "manual"
     },
@@ -17583,6 +17800,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F4D32A0",
+      "name": "Sprite_SetParent",
+      "conv": "thiscall",
+      "about": "What it's on, set.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F4D32E0",
       "name": "Sprite_SetReplaceable",
       "conv": "fastcall",
@@ -17611,6 +17836,22 @@
       "name": "Sprite_Unplace",
       "conv": "fastcall",
       "about": "Its mark of being placed (+0x28 & 0x200000) taken off: what asks of it next places it.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4D3390",
+      "name": "Sprite_DetachPoint",
+      "conv": "thiscall",
+      "about": "What's on a point of it taken off.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4D3400",
+      "name": "Sprite_Detach",
+      "conv": "thiscall",
+      "about": "Taken off what it's on.",
       "status": "replaced",
       "source": "manual"
     },
@@ -17647,6 +17888,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F4D4BD0",
+      "name": "Sprite_Attach",
+      "conv": "thiscall",
+      "about": "(the other, the point's number ...) It's put on another's point: +0x24 what it's on, +0x2e the point, the flag 0x10000.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F4D53C0",
       "name": "SpriteUber_ApplyColors",
       "conv": "thiscall",
@@ -17659,6 +17908,30 @@
       "name": "Sprite_ChooseAnimations",
       "conv": "thiscall",
       "about": "(the model's data +0x18; how many words, the words, 0, a list): those of a model that suit the words best.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4D6570",
+      "name": "Words_Find",
+      "conv": "fastcall",
+      "about": "A word's number in the table of a point's words.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4D7370",
+      "name": "Sprite_AttachByWords",
+      "conv": "fastcall",
+      "about": "On another's point by its words ('hand right').",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4D7480",
+      "name": "Sprite_PointByWords",
+      "conv": "fastcall",
+      "about": "A point's number by its words.",
       "status": "replaced",
       "source": "manual"
     },
@@ -17687,10 +17960,26 @@
       "source": "manual"
     },
     {
+      "at": "0x6F4D9350",
+      "name": "Sprite_Copy",
+      "conv": "thiscall",
+      "about": "Another's look taken on.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F4D9830",
       "name": "Sprite_Create",
       "conv": "fastcall",
       "about": "(1): a CSpriteUber with no model, one reference the caller's.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4D9940",
+      "name": "Sprite_Load",
+      "conv": "thiscall",
+      "about": "A model's file loaded into it.",
       "status": "replaced",
       "source": "manual"
     },
@@ -17891,6 +18180,22 @@
       "source": "manual"
     },
     {
+      "at": "0x6F4F0360",
+      "name": "Sprite_ChildAdded",
+      "conv": "thiscall",
+      "about": "A node (+4 the next, +8 the sprite, +0xc its order) put in the list +0x7c, +0x80.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4F0490",
+      "name": "Sprite_ChildRemoved",
+      "conv": "thiscall",
+      "about": "The node taken out.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F4F1A30",
       "name": "Particle_Born",
       "conv": "thiscall",
@@ -17991,6 +18296,54 @@
       "name": "Particle_LookAt",
       "conv": "thiscall",
       "about": "A segment's colour, size and head and tail cells at an age.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F5029C0",
+      "name": "Instance_HasPoint",
+      "conv": "thiscall",
+      "about": "(a point's number)",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F505130",
+      "name": "Material_Copy",
+      "conv": "stdcall",
+      "about": "An instance's own material of the model's: +4 references, +0xc, +0x10 its layers (0x24 each: +0x10 the device's texture, +0x1c, +0x20 its textures), +0x38 the model's.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F505330",
+      "name": "Layer_SetTexture",
+      "conv": "thiscall",
+      "about": "A layer's texture replaced.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F506500",
+      "name": "Instance_Attach",
+      "conv": "thiscall",
+      "about": "Another instance put on a point of it.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F506B20",
+      "name": "Instance_SetReplaceable",
+      "conv": "thiscall",
+      "about": "(a replaceable's number, a texture)",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F506B50",
+      "name": "Instance_Detach",
+      "conv": "thiscall",
+      "about": "The instance on a point taken off.",
       "status": "replaced",
       "source": "manual"
     },
@@ -18223,6 +18576,14 @@
       "name": "Instance_SetTime",
       "conv": "fastcall",
       "about": "ECX a model's instance, EDX the animation; the time in it, in milliseconds.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F50D8C0",
+      "name": "Animation_Stop",
+      "conv": "thiscall",
+      "about": "(whether) An instance's animation held.",
       "status": "replaced",
       "source": "manual"
     },

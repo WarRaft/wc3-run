@@ -387,7 +387,7 @@ fn argument(c: &mut Call, n: u32, base: u32) -> Option<u32> {
 }
 
 /// A native's first argument.
-fn projectile(c: &mut Call) -> Option<u32> {
+pub(super) fn projectile(c: &mut Call) -> Option<u32> {
     argument(c, 0, ANY)
 }
 
@@ -1350,6 +1350,20 @@ fn set_roll(c: &mut Call) -> u64 {
 fn set_orientation(c: &mut Call) -> u64 {
     let Some(to) = numbers(c, 1) else { return 0 };
     look(c, |o| o.turn = to.map(round))
+}
+
+/// The same with the angles given (`sprites`), its model.
+pub(super) fn orient(c: &mut Call, to: [f32; 3]) {
+    look(c, |o| o.turn = to.map(round));
+}
+
+pub(super) fn set_model_by(cpu: &mut dyn Cpu, key: &super::sprites::Key, file: &str) -> u64 {
+    if let super::sprites::Key::Of(id) = key
+        && let Some(p) = agent(cpu, *id)
+    {
+        set_model(cpu, p, file);
+    }
+    0
 }
 
 fn model_of(c: &mut Call) -> u64 {
