@@ -1,5 +1,6 @@
 .idea/
 /target/
+Cargo.lock
 .[Dd][Ss]_[Ss][Tt][Oo][Rr][Ee]
 matching/src/*.obj
 matching/src/*.dll

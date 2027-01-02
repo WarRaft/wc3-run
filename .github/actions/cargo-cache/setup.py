@@ -9,6 +9,9 @@ import hashlib, os, re, shutil, subprocess, sys
 
 action, project, target = sys.argv[1:]
 rustc = subprocess.run(["rustc", "-vV"], capture_output=True, text=True, check=True).stdout
+# (Not in git: the dependencies' newest now.)
+if not os.path.exists(os.path.join(project, "Cargo.lock")):
+    subprocess.run(["cargo", "generate-lockfile"], cwd=project, check=True)
 lock = open(os.path.join(project, "Cargo.lock"), encoding="utf-8").read()
 locked = "\n".join(re.findall(r'^(?:checksum = .*|source = "git.*)$', lock, re.M))
 sha = lambda s: hashlib.sha256(s.encode()).hexdigest()[:12]
