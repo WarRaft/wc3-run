@@ -4715,3 +4715,15 @@ native WorldToMinimapY takes real x, real y, real z returns real
 native MinimapToWorldX takes real x, real y returns real
 native MinimapToWorldY takes real x, real y returns real
 native MinimapToWorldZ takes real x, real y returns real
+
+// The ground's height and its water at a place (src/game/ground_places.rs). As the
+// map has it, the same for all players: craters and waves aren't counted.
+native GetTerrainHeightAt takes real x, real y returns real
+native GetWaterHeightAt takes real x, real y returns real
+native GetWaterDepthAt takes real x, real y returns real
+native IsWaterAt takes real x, real y returns boolean
+native IsWaterDeepAt takes real x, real y returns boolean
+native IsShoreAt takes real x, real y returns boolean
+// What's seen now, as GetLocationZ: with craters and waves, each player's own.
+// For what is only looked at.
+native GetSurfaceHeightAt takes real x, real y returns real

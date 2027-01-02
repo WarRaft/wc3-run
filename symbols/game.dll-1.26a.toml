@@ -11519,6 +11519,23 @@ conv = "thiscall"
 about = "(a point) the deformations there now, summed."
 
 [[function]]
+at = 0x6F756B30
+name = "Deformation_PutIn"
+conv = "thiscall"
+about = "(all of them: the ground at +0x18; a deformation: its cells at +0x10) it's put into the ground's points for good: by the frames, not the turns."
+
+[[function]]
+at = 0x6F75DA00
+name = "Deformations_Update"
+conv = "thiscall"
+about = "All of them moved on by the frame's time, those that stay put in (Deformation_PutIn)."
+
+[[function]]
+at = 0x6F740130
+name = "Deformation_HeightAt"
+about = "What one deformation adds to the height at a point now."
+
+[[function]]
 at = 0x6F752470
 name = "Terrain_HeightOfPoint"
 conv = "thiscall"

@@ -61,6 +61,7 @@ Reforged's natives are by UjAPI's names too (`SAME`, `SAME_AS` in `src/game/jvm.
 | strings searched, trimmed, changed | `texts.rs` | `string-bytes`, `string-characters` | below |
 | a hashtable's any handle, attack's, damage's and weapon's types, functions | `table_values.rs` | `string-bytes` | below |
 | the pictures on the ground (`image`) | `ground_images.rs` | `images` | below |
+| the ground's height and its water at a place | `ground_places.rs` | `ground` | below; [extensions.md](extensions.md), "The ground and its water" |
 | fog modifiers: whom for, what, where; the fog worked out at once | `fog_modifiers.rs` | `fog-modifiers` | below |
 | doodads: made, removed, moved, turned, coloured, their models, textures, animations; round a place | `doodads.rs` | `doodads` | below |
 | a damage's flags, types, the amount before the armour | `reforged_damage.rs` | `unit-stats` | below |
@@ -364,6 +365,10 @@ most.
   30000 at most, else nothing's done. By a location the height is 0, as its.
   A null image is the number 0: the ground's first picture, as the game's own
   natives take it.
+- **The ground and its water**: of the ground as the map has it, no crater
+  counted, and between its points (its: of the point nearest, with the craters
+  there now, which differ between players; over a ground risen above the water it
+  says "deep"). `GetAxisZ` is `GetSurfaceHeightAt`.
 - **Order handles**: a filter of `HandleListEnumUnitOrders` is asked of the order
   (its: of one with the number 0); `OrderGetNext`'s is the same handle as by its
   index; an index out of them, a unit with no orders or null gives null (its: a
@@ -436,9 +441,9 @@ player until `SyncSelections`.
 
 ## Left
 
-306 not here, 181 of them never to be made (below); the other 125:
+302 not here, 186 of them never to be made (below); the other 116:
 projectiles 8, frames and lists of them 6, the minimap's ping, the window and
-the mouse, messages, the ground and water at a place, the game's
+the mouse, messages, the game's
 constants and limits, sounds replaced, time, the rest. `jvm.j` hasn't them: the
 linter shows each, the build names it. Nothing is a stub.
 
@@ -485,6 +490,10 @@ Not to be made:
 - The network and the game's closing (`SetCommandTime`, `GetCommandTime`,
   `GetConnectionType`, `SetCloseGameOnExit`): the host's and the launcher's.
 - `GetUjAPIVersion`: this isn't UjAPI.
+- What a better one is here for ([extensions.md](extensions.md), "The ground and
+  its water"): `GetAxisZ`, `GetAxisZEx` (four ways by the numbers 0 to -3, two
+  flags), `GetWaterLevelAt` (0, 1, 2: none, shallow, deep), `GetTerrainFlagsAt`
+  (the game's own bits), `IsTerrainBordersWaterAt`.
 - What differs between players by itself: `IsImageRendered` (the game takes the
   flag off as the frame is drawn).
 - What the game hasn't: `GetTriggerSpecialEffect` (no event is an effect's),

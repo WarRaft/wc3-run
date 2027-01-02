@@ -3058,6 +3058,7 @@ Terrain_PlaceIsIn 0x6f73ac90 f
 Terrain_PieceLights 0x6f73b1c0 f
 Bytes_AddClamped 0x6f73b230 f
 Terrain_SetWaterColor 0x6f73b8a0 f
+Deformation_HeightAt 0x6f740130 f
 Terrain_LiftVertex 0x6f741250 f
 Terrain_FreeCover 0x6f741760 f
 Terrain_SetCoverOrigin 0x6f7418e0 f
@@ -3117,12 +3118,14 @@ Terrain_WaterKindAt 0x6f752940 f
 Terrain_FillWaterColors 0x6f752ab0 f
 Terrain_FreeShore 0x6f752c60 f
 Terrain_CellHasNoGround 0x6f754fc0 f
+Deformation_PutIn 0x6f756b30 f
 Terrain_MakeCover 0x6f75a7b0 f
 Terrain_ReadyCovers 0x6f75abd0 f
 Terrain_FillWater 0x6f75b0d0 f
 Terrain_DrawWater 0x6f75b240 f
 Normals_Compute 0x6f75c550 f
 Terrain_DrawPieceCliffs 0x6f75ca30 f
+Deformations_Update 0x6f75da00 f
 Terrain_MakePieceFogUVs 0x6f75ea60 f
 Terrain_DrawPieceFog 0x6f75ed60 f
 Terrain_DrawCliffs 0x6f760e70 f

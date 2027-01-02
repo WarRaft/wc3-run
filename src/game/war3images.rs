@@ -291,17 +291,17 @@ pub(super) fn at_place(cpu: &mut dyn Cpu, o: u32) -> [f32; 2] {
     })
 }
 
-/// A function of the game's that leaves a real in the FPU (thiscall, four
+/// A function of the game's that leaves a real in the FPU (ECX, EDX 0, four
 /// words), the real taken.
 pub(super) fn asked(cpu: &mut dyn Cpu, f: u32, this: u32, args: [u32; 4]) -> f32 {
     static STUB: AtomicU32 = AtomicU32::new(0);
     let mut stub = STUB.load(Ordering::Relaxed);
     if stub == 0 {
-        // (this, f, out, the four): push them, the last first; ecx this;
-        // call f; fstp [out]. ESP is put back from EBP.
+        // (this, f, out, the four): push them, the last first; ecx this,
+        // edx 0; call f; fstp [out]. ESP is put back from EBP.
         let Ok(page) = mem::map(0, 0x1000, true) else { return 0.0 };
         let code = [
-            0x55, 0x89, 0xE5, 0xFF, 0x75, 0x20, 0xFF, 0x75, 0x1C, 0xFF, 0x75, 0x18, 0xFF, 0x75, 0x14, 0x8B, 0x4D, 0x08, 0xFF, 0x55, 0x0C,
+            0x55, 0x89, 0xE5, 0xFF, 0x75, 0x20, 0xFF, 0x75, 0x1C, 0xFF, 0x75, 0x18, 0xFF, 0x75, 0x14, 0x8B, 0x4D, 0x08, 0x33, 0xD2, 0xFF, 0x55, 0x0C,
             0x8B, 0x45, 0x10, 0xD9, 0x18, 0x89, 0xEC, 0x5D, 0xC3,
         ];
         unsafe { mem::write(page, &code) };

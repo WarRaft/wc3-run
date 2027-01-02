@@ -22975,6 +22975,13 @@
       "source": "manual"
     },
     {
+      "at": "0x6F740130",
+      "name": "Deformation_HeightAt",
+      "about": "What one deformation adds to the height at a point now.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F741250",
       "name": "Terrain_LiftVertex",
       "conv": "cdecl",
@@ -23441,6 +23448,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F756B30",
+      "name": "Deformation_PutIn",
+      "conv": "thiscall",
+      "about": "(all of them: the ground at +0x18; a deformation: its cells at +0x10) it's put into the ground's points for good: by the frames, not the turns.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F75A7B0",
       "name": "Terrain_MakeCover",
       "conv": "thiscall",
@@ -23485,6 +23500,14 @@
       "name": "Terrain_DrawPieceCliffs",
       "conv": "thiscall",
       "about": "(a kind of cliffs of a piece) each with each of its textures.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F75DA00",
+      "name": "Deformations_Update",
+      "conv": "thiscall",
+      "about": "All of them moved on by the frame's time, those that stay put in (Deformation_PutIn).",
       "status": "replaced",
       "source": "manual"
     },

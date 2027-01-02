@@ -6121,6 +6121,8 @@ static main() {
   set_func_cmt(0x6f73b230, "fastcall: (ECX a, EDX a's row, b, b's row, out, out's row, &rect: top, left, bottom, right): out = a + b, at most 255 a byte, by MMX. 0, nothing done, when something isn't on 8 bytes. A piece's fog of war and its shadow map's level (Terrain_MixFogCell). [replaced in wc3-run]", 1);
   set_name(0x6f73b8a0, "Terrain_SetWaterColor", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f73b8a0, "thiscall: SetWaterBaseColor's colour kept (+0x324). [replaced in wc3-run]", 1);
+  set_name(0x6f740130, "Deformation_HeightAt", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f740130, "What one deformation adds to the height at a point now. [replaced in wc3-run]", 1);
   set_name(0x6f741250, "Terrain_LiftVertex", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f741250, "cdecl: A height (and normal) between a cell's four corners, by its place in it. [replaced in wc3-run]", 1);
   set_name(0x6f741760, "Terrain_FreeCover", SN_NOWARN | SN_FORCE);
@@ -6239,6 +6241,8 @@ static main() {
   set_func_cmt(0x6f752c60, "stdcall: (a piece) its shores' wave models let go (its water's +0x44 how many, +0x48, 0x14 each). [replaced in wc3-run]", 1);
   set_name(0x6f754fc0, "Terrain_CellHasNoGround", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f754fc0, "thiscall: Is a cell under a cliff, a ramp's side or a special doodad. [replaced in wc3-run]", 1);
+  set_name(0x6f756b30, "Deformation_PutIn", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f756b30, "thiscall: (all of them: the ground at +0x18; a deformation: its cells at +0x10) it's put into the ground's points for good: by the frames, not the turns. [replaced in wc3-run]", 1);
   set_name(0x6f75a7b0, "Terrain_MakeCover", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f75a7b0, "thiscall: (a cover) its triangles, laid on the ground. [replaced in wc3-run]", 1);
   set_name(0x6f75abd0, "Terrain_ReadyCovers", SN_NOWARN | SN_FORCE);
@@ -6251,6 +6255,8 @@ static main() {
   set_func_cmt(0x6f75c550, "stdcall: (a piece, one beside it, a scratch list): the terrain's normals of both within 2 of a vertex of the first made one, as it's loaded. [replaced in wc3-run]", 1);
   set_name(0x6f75ca30, "Terrain_DrawPieceCliffs", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f75ca30, "thiscall: (a kind of cliffs of a piece) each with each of its textures. [replaced in wc3-run]", 1);
+  set_name(0x6f75da00, "Deformations_Update", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f75da00, "thiscall: All of them moved on by the frame's time, those that stay put in (Deformation_PutIn). [replaced in wc3-run]", 1);
   set_name(0x6f75ea60, "Terrain_MakePieceFogUVs", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f75ea60, "u = x * 0.9375 + 0.0390625 over a piece. [replaced in wc3-run]", 1);
   set_name(0x6f75ed60, "Terrain_DrawPieceFog", SN_NOWARN | SN_FORCE);

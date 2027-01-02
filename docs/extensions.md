@@ -1239,6 +1239,27 @@ tests/maps/frame-events-net.sh`.
   `Blz[Set|Get]MinShadowCastingPointLightCount` (whose lamps cast shadows is the
   player's settings).
 
+### The ground and its water
+
+`src/game/ground_places.rs`; checked by `tests/maps/ground`.
+
+| | |
+|---|---|
+| `GetTerrainHeightAt(x, y)` | the ground's height |
+| `IsWaterAt`, `IsWaterDeepAt` | water over it; as deep as the game calls deep |
+| `GetWaterHeightAt`, `GetWaterDepthAt` | where the water's top is, how far under it the ground; 0 without water |
+| `IsShoreAt` | dry, with water at a corner of its cell |
+| `GetSurfaceHeightAt(x, y)` | what's seen now: `GetLocationZ` with no location |
+
+- **All but the last are the same for all players**, for what the game goes by:
+  of the ground as the map has it. Craters and waves go by each player's frames,
+  and a permanent crater is put into the ground by them too, so none is counted;
+  a point's height before the first is kept (in a save too).
+- **`GetSurfaceHeightAt`** has craters, waves, bridges and the water over them,
+  each player's own: for what's only looked at (an effect's height), never for
+  what units do.
+- Off the map: 0, no.
+
 ### The water
 
 `src/game/reforged_water.rs`, drawn by `src/win/d3d8/water_look.rs`; checked by

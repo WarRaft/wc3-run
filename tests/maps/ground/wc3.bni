@@ -1,0 +1,16 @@
+// The height of the ground and its water at a place (src/game/ground_places.rs), craters dug meanwhile
+// (MAP=ground tests/maps/reforged.sh).
+
+[project]
+game="/Volumes/TrascendSSD/Warcraft III (Vanilla)/Warcraft III 1.26a Full (EN)"
+
+[map]
+root=../reforged-fog/map
+
+[code]
+sources=src
+
+[build]
+script=as
+out=build/ground.w3x
+

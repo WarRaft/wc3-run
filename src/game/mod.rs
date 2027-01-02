@@ -20,6 +20,7 @@ pub mod frame_values;
 pub mod frames;
 pub mod ground;
 pub mod ground_images;
+pub mod ground_places;
 pub mod holds;
 pub mod frame_hud;
 pub mod frame_light;
