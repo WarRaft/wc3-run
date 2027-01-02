@@ -403,7 +403,8 @@ player until `SyncSelections`.
 
 ## Left
 
-283, by subject: types converted 2, variables synced 13,
+283, 15 of them never to be made (below); by subject: types converted 2,
+variables synced 13,
 triggers and events 8, projectiles 8, frames 6, units 2, abilities 1, the rest
 243. By what maps use first:
 `jvm.j` hasn't it, the build names it.
@@ -418,4 +419,9 @@ Of an ability's fields, UjAPI's own beyond the cast point and backswing: `ahky`,
 `artm`, `Impr`, `Ihrp`.
 
 Not to be made: what reaches the program's memory (`AddressToHandle`,
-`HandleToAddress`): a map stays in its sandbox.
+`HandleToAddress`): a map stays in its sandbox. Nor the script's variables
+synced by their names (`SyncInteger` ... `SyncHandle`, `GetSynced...`,
+`TriggerRegisterPlayerVariableSyncEvent`): a name in a string no compiler checks
+nor a renaming finds, and a global changed from outside the code. `ExecuteFunc`
+is as bad, but the game's own. Instead: `BlzSendSyncData`, a hashtable's
+`SyncSavedInteger`.

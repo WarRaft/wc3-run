@@ -1,6 +1,8 @@
 #!/bin/sh
-# A test map of tests/maps/reforged.sh run on UjAPI by its own launcher in the
-# Windows VM (some of UjAPI works only so, docs/reforged-api.md); its lines
+# A test map of tests/maps/reforged.sh run on UjAPI in the Windows VM, started
+# as its own launcher does (some of UjAPI works only so, docs/reforged-api.md)
+# by ujapi-test's (build/win/launcher.exe: UjAPI's takes no -loadfile on to the
+# game). A JASS map's: one of AngelScript stays in the menu so. Its lines
 # (Logs\wc3run-<map>.txt) on the screen: into the map's ujapi/lines.txt, if
 # they differ from the emulator's.
 # A map with a file `keys` has the player's steps from it (play.ps1), counted
@@ -17,7 +19,9 @@ rel=../ujapi-test/release/$(cat ../ujapi-test/release/current)
 vm() { ssh -n -o BatchMode=yes -o LogLevel=ERROR wc3vm "$@"; }
 if vm 'tasklist /fi "imagename eq war3.exe"' | grep -qi war3.exe; then echo "the VM already runs war3.exe" >&2; exit 1; fi
 to=$(mktemp -d)
-cp -R "$rel/UjAPIFiles" "$rel/UjAPILauncher.exe" "$to/"
+launcher=../ujapi-test/build/win/launcher.exe
+[ -f "$launcher" ] || { echo "no $launcher: ../ujapi-test/tests.sh builds it" >&2; exit 1; }
+cp -R "$rel/UjAPIFiles" "$launcher" "$to/"
 cp "$file" "$to/map.w3x"
 play=
 if [ -f "tests/maps/$map/keys" ]; then
@@ -29,7 +33,9 @@ cat > "$to/run.cmd" <<C
 @cd /d %~dp0
 @copy /y map.w3x C:\\Games\\ujapi-test\\WC3\\Maps\\Test\\$map-ujapi.w3x >nul
 $play
-@UjAPILauncher.exe -launch -gamepath C:\\Games\\ujapi-test\\WC3\\War3.exe -window -loadfile Maps\\Test\\$map-ujapi.w3x
+@rem (Its second library, its tests' own: any that does nothing.)
+@copy /y C:\\Windows\\SysWOW64\\version.dll tests.dll >nul
+@launcher.exe C:\\Games\\ujapi-test\\WC3 Maps\\Test\\$map-ujapi.w3x $secs NoSuchNative >launcher.log 2>&1
 C
 vm "mkdir C:\\Games\\ujapi-lines 2>nul & del C:\\Games\\ujapi-test\\WC3\\Logs\\wc3run-$map.txt 2>nul & exit 0"
 COPYFILE_DISABLE=1 tar -C "$to" -cf - . | ssh -o BatchMode=yes -o LogLevel=ERROR wc3vm 'tar -xf - -C C:/Games/ujapi-lines'
