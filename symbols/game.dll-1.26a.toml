@@ -11587,3 +11587,92 @@ about = "A cover on the ground made: its number."
 at = 0x6FAAE790
 name = "g_Ground"
 about = "The world's ground (CTerrain): +0xB4, 0xB8 its cells across and up, +0xE4 its points (0x1C each), +0x2C8 how many covers, +0x2CC theirs (0xA0 each), +0x30C whether there's water, +0x310 its records (0x17C each)."
+
+[[function]]
+at = 0x6F26E080
+name = "Move_ReadBounds"
+conv = "fastcall"
+about = "The constants MinUnitSpeed, MaxUnitSpeed, MinBldgSpeed, MaxBldgSpeed read (0x6FAB444C on) within 1 and 522 (0x6FAB443C on). As a game begins."
+
+[[function]]
+at = 0x6F0C6EB0
+name = "Attack_SpeedFactor"
+conv = "thiscall"
+about = "How many times faster it strikes, within 0x6FAB0078 (0.2) and 0x6FAB0074 (5)."
+
+[[function]]
+at = 0x6F00A040
+name = "GameConstant_Text"
+conv = "fastcall"
+about = "(section, name; where to, how much, which of its): a constant's text, a map's own first. Pops 12."
+
+[[function]]
+at = 0x6F009F90
+name = "GameConstant_Number"
+conv = "fastcall"
+about = "(section, name; which of its)."
+
+[[function]]
+at = 0x6F2AC340
+name = "Widget_Footprint"
+conv = "thiscall"
+about = "(alive or not): its type's footprint, the living one's or the dead one's (0x6F32D0D0), 0 none."
+
+[[function]]
+at = 0x6F2AD0C0
+name = "Widget_InWay"
+conv = "thiscall"
+about = "(told of what bumps into it, ways go round it, alive): its footprint put on the ground (+0x34). Virtual +0x148."
+
+[[function]]
+at = 0x6F2AD300
+name = "Widget_OutOfWay"
+conv = "thiscall"
+about = "(told, alive): its footprint taken off. Virtual +0x14C."
+
+[[function]]
+at = 0x6F106990
+name = "BuildProgress_Make"
+about = "An ability ABnP made (CAbilityBuildInProgress), no one's yet."
+
+[[function]]
+at = 0x6F05FF50
+name = "BuildProgress_Begin"
+conv = "thiscall"
+about = "(its building, the time's place, 1: its cost is given back if it's cancelled): begun, its life a tenth. Virtual +0x350."
+
+[[function]]
+at = 0x6F107690
+name = "ItemBuild_Build"
+conv = "thiscall"
+about = "CAbilityItemBuild (a tiny castle): its building made and begun."
+
+[[function]]
+at = 0x6F41D650
+name = "Player_BuildingBegun"
+conv = "thiscall"
+about = "(a building): the event 0x8021A, told to its owner's."
+
+[[function]]
+at = 0x6F2552F0
+name = "Targets_Whole"
+conv = "fastcall"
+about = "(targets allowed): each group none of which is named filled with its usual ones."
+
+[[function]]
+at = 0x6F0453A0
+name = "BuildProgress_Stop"
+conv = "fastcall"
+about = "Its builder's gone (+0xC4 none), it stands still: till one comes (0x6F0453C0)."
+
+[[function]]
+at = 0x6F0453C0
+name = "BuildProgress_Join"
+conv = "thiscall"
+about = "(a worker's ability that builds): its builder, it goes on."
+
+[[function]]
+at = 0x6F04BF70
+name = "Repair_WhyNot"
+conv = "thiscall"
+about = "(a unit): 0 it can be repaired or helped to build (not if its ABnP has flag 0x200), else the error's number."

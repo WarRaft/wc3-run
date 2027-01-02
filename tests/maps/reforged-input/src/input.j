@@ -356,9 +356,9 @@ library ReforgedInput initializer Init requires ReforgedLines, ReforgedOwn
         call At(10.6, function Moves)
         call At(19.2, function Menu)
         call At(21.2, function Off)
-        call At(22.8, function On2)
-        call At(24.6, function Write)
-        call At(26.6, function End)
+        call At(24.2, function On2)
+        call At(27.2, function Write)
+        call At(29.2, function End)
     endfunction
 
 endlibrary

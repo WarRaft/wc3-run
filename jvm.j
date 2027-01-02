@@ -3960,6 +3960,27 @@ globals
     constant targetflag TARGET_FLAG_DEBRIS = ConvertTargetFlag(256)
     constant targetflag TARGET_FLAG_DECORATION = ConvertTargetFlag(512)
     constant targetflag TARGET_FLAG_BRIDGE = ConvertTargetFlag(1024)
+    // UjAPI's.
+    constant targetflag TARGET_FLAG_SELF = ConvertTargetFlag(4096)
+    constant targetflag TARGET_FLAG_PLAYER_UNITS = ConvertTargetFlag(8192)
+    constant targetflag TARGET_FLAG_ALLIED = ConvertTargetFlag(16384)
+    constant targetflag TARGET_FLAG_FRIEND = ConvertTargetFlag(24576)
+    constant targetflag TARGET_FLAG_NEUTRAL = ConvertTargetFlag(32768)
+    constant targetflag TARGET_FLAG_ENEMY = ConvertTargetFlag(65536)
+    constant targetflag TARGET_FLAG_NOT_SELF = ConvertTargetFlag(122880)
+    constant targetflag TARGET_FLAG_VULNERABLE = ConvertTargetFlag(1048576)
+    constant targetflag TARGET_FLAG_INVULNERABLE = ConvertTargetFlag(2097152)
+    constant targetflag TARGET_FLAG_HERO = ConvertTargetFlag(4194304)
+    constant targetflag TARGET_FLAG_NON_HERO = ConvertTargetFlag(8388608)
+    constant targetflag TARGET_FLAG_ALIVE = ConvertTargetFlag(16777216)
+    constant targetflag TARGET_FLAG_DEAD = ConvertTargetFlag(33554432)
+    constant targetflag TARGET_FLAG_ORGANIC = ConvertTargetFlag(67108864)
+    constant targetflag TARGET_FLAG_MECHANICAL = ConvertTargetFlag(134217728)
+    constant targetflag TARGET_FLAG_NON_SUICIDAL = ConvertTargetFlag(268435456)
+    constant targetflag TARGET_FLAG_SUICIDAL = ConvertTargetFlag(536870912)
+    constant targetflag TARGET_FLAG_NON_ANCIENT = ConvertTargetFlag(1073741824)
+    constant targetflag TARGET_FLAG_ANCIENT = ConvertTargetFlag($80000000)
+    constant targetflag TARGET_FLAG_EMPTY = ConvertTargetFlag($FFFFFFFF)
     constant pathingaitype PATHING_AI_TYPE_FOOT = ConvertPathingAIType(0)
     constant pathingaitype PATHING_AI_TYPE_AMPHIBIOUS = ConvertPathingAIType(64)
     constant pathingaitype PATHING_AI_TYPE_FLOAT = ConvertPathingAIType(128)
@@ -4736,3 +4757,31 @@ native IsShoreAt takes real x, real y returns boolean
 // What's seen now, as GetLocationZ: with craters and waves, each player's own.
 // For what is only looked at.
 native GetSurfaceHeightAt takes real x, real y returns real
+
+// The game's rules (src/game/game_rules.rs): the same for all players. The
+// bounds of a unit's speed whose type sets none of its own, every unit's worked
+// out again at once.
+native GetMoveSpeedMinAllowed takes nothing returns real
+native SetMoveSpeedMinAllowed takes real value returns nothing
+native GetMoveSpeedMaxAllowed takes nothing returns real
+native SetMoveSpeedMaxAllowed takes real value returns nothing
+// How many times faster attacks may get: 0.2 and 5 in the game.
+native GetAttackSpeedMinBonus takes nothing returns real
+native SetAttackSpeedMinBonus takes real value returns nothing
+native GetAttackSpeedMaxBonus takes nothing returns real
+native SetAttackSpeedMaxBonus takes real value returns nothing
+// How far anyone sees at most: 1800 in the game.
+native GetVisionMax takes nothing returns real
+native SetVisionMax takes real value returns nothing
+// What the spell of the event is cast at: a unit, an item or a destructable.
+constant native GetSpellTargetWidget takes nothing returns widget
+// Whether target may be aimed at by these flags; whichWidget is who aims, null for no one.
+native IsWidgetTargetAllowed takes widget whichWidget, widget target, targetflag whichFlags returns boolean
+// A building begun with no builder: it goes up by itself, workers may help.
+native CreateBuilding takes player whichPlayer, integer unitTypeId, real x, real y, real facing returns unit
+native CreateBuildingEx takes player whichPlayer, integer unitTypeId, real x, real y, real facing, boolean isAutoBuild, boolean workersCanAssist returns unit
+// A widget in others' way again, out of it.
+native ActivateWidgetCollision takes widget whichWidget, boolean causeInterferenceEvents, boolean isPathingObstacle, boolean liveFootprint returns nothing
+native DeactivateWidgetCollision takes widget whichWidget, boolean causeInterferenceEvents, boolean liveFootprint returns nothing
+// A constant of the game's as a text, the map's own first (MiscData.txt, MiscGame.txt).
+native GetMiscDataString takes string sectionName, string optionName, integer index returns string

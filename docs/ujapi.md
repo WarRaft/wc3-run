@@ -434,16 +434,20 @@ most.
   are (its: what was in memory). `CreateTrackable`'s facing the game takes for
   radians: 90 is 116.62 degrees, as it's drawn and read; `SetTrackableFacing` is in
   degrees. Once loaded they keep their player's colour (the game's: white).
+- **The game's rules** ([extensions.md](extensions.md)): `IsWidgetTargetAllowed` says yes
+  for what's allowed (its: for what isn't), no for a null target (its: a crash).
+  Bounds out of reason are brought within it (its: a speed of -5 is taken). A
+  constant there isn't is "" (its: the text NULL). `CreateBuilding` of what's no
+  building is null (its: a footman).
 
 `GetUnitSelected` is what this computer has selected, as its: another for each
 player until `SyncSelections`.
 
 ## Left
 
-294 not here, 187 of them never to be made (below); the other 107:
+277 not here, 192 of them never to be made (below); the other 85:
 frames and lists of them 6, the minimap's ping, the window and
-the mouse, messages, the game's
-constants and limits, sounds replaced, time, the rest. `jvm.j` hasn't them: the
+the mouse, messages, sounds replaced, time, the rest. `jvm.j` hasn't them: the
 linter shows each, the build names it. Nothing is a stub.
 
 Of events: agents' 800-804, a widget's track and click,
@@ -496,6 +500,15 @@ Not to be made:
   (the game's own bits), `IsTerrainBordersWaterAt`.
 - What differs between players by itself: `IsImageRendered` (the game takes the
   flag off as the frame is drawn).
+- `IsReplay`: a map doing anything else by it breaks the replay, its turns no
+  longer the game's.
+- `SetMiscDataString`: most constants are read as the game begins, so nothing
+  changes; of those read later its breaks some (`MaxHeroLevel` 15: a hero of level
+  30 asked has 1; `GrantNormalXP`), and setting `DamageBonusSiege` crashes. What of
+  the rules may change has natives of its own ([extensions.md](extensions.md),
+  "The game's rules").
+- What tells of UjAPI itself or does nothing seen: `GetJassArrayLimit`,
+  `GetMappedTypeName`, `UnitReportContact`.
 - What the game hasn't: `GetTriggerSpecialEffect` (no event is an effect's),
   `OrderGetSource...` (an order doesn't keep where it came from), a buff's
   fields as lists (`...Buff...ArrayField`, none of them is one), lists of reals

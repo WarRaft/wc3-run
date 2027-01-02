@@ -189,7 +189,7 @@ fn type_of(cpu: &mut dyn Cpu, o: u32) -> u32 {
 
 /// All there are of a class, the first made first: by their second numbers,
 /// one more for each made.
-fn every(cpu: &mut dyn Cpu, base: u32) -> Vec<u32> {
+pub(super) fn every(cpu: &mut dyn Cpu, base: u32) -> Vec<u32> {
     let table = rd(AGENTS);
     let mut found = Vec::new();
     for row in 0..rd(table + HOW_MANY) {

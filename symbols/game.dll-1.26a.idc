@@ -17,6 +17,10 @@ static main() {
   set_func_cmt(0x6f009950, "Reads the CD keys (font\\font.gid ... in War3.mpq, War3X.mpq) and sets which products are installed. [replaced in wc3-run]", 1);
   set_name(0x6f009ee0, "GameConstant_Real", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f009ee0, "fastcall: (out, section; name, 0): a real of the game's constants, a map's own first. [replaced in wc3-run]", 1);
+  set_name(0x6f009f90, "GameConstant_Number", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f009f90, "fastcall: (section, name; which of its). [replaced in wc3-run]", 1);
+  set_name(0x6f00a040, "GameConstant_Text", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f00a040, "fastcall: (section, name; where to, how much, which of its): a constant's text, a map's own first. Pops 12. [replaced in wc3-run]", 1);
   set_name(0x6f00a740, "Numbers_Room", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f00a740, "thiscall: (how many) The same of numbers. [replaced in wc3-run]", 1);
   set_name(0x6f00b3a0, "Sha1_Block", SN_NOWARN | SN_FORCE);
@@ -169,8 +173,14 @@ static main() {
   set_func_cmt(0x6f0419c0, "thiscall: (the agent; pops 4) the agent's id (two words, -1 -1 none) written at ECX. [replaced in wc3-run]", 1);
   set_name(0x6f042b20, "BuffParams_Of", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f042b20, "thiscall: (this: eight words; an ability or a buff, a place in the list of its buffs): what a buff of it is told: Buff_Tell's words. [replaced in wc3-run]", 1);
+  set_name(0x6f0453a0, "BuildProgress_Stop", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f0453a0, "fastcall: Its builder's gone (+0xC4 none), it stands still: till one comes (0x6F0453C0). [replaced in wc3-run]", 1);
+  set_name(0x6f0453c0, "BuildProgress_Join", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f0453c0, "thiscall: (a worker's ability that builds): its builder, it goes on. [replaced in wc3-run]", 1);
   set_name(0x6f04aaa0, "Queue_BeginFirst", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f04aaa0, "thiscall: Its first place begun: food asked (0xD01C1 to ask again), the time by the type (Unit_Time, Upgrade_Time, Hero_ReviveTime). [replaced in wc3-run]", 1);
+  set_name(0x6f04bf70, "Repair_WhyNot", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f04bf70, "thiscall: (a unit): 0 it can be repaired or helped to build (not if its ABnP has flag 0x200), else the error's number. [replaced in wc3-run]", 1);
   set_name(0x6f050820, "Spell_ManaShort", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f050820, "fastcall: (spell): the event 0xD01B7, its unit has too little mana: its button shown, the watch for enough set. [replaced in wc3-run]", 1);
   set_name(0x6f050850, "Spell_ManaEnough", SN_NOWARN | SN_FORCE);
@@ -215,6 +225,8 @@ static main() {
   set_func_cmt(0x6f05c7d0, "fastcall: (spell): set to be told when the mana suffices for it. [replaced in wc3-run]", 1);
   set_name(0x6f05c840, "Spell_EffectBegun", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f05c840, "thiscall: (this: a spell): the mana taken, the cooldown begun: an item's by Item_BeginCooldown. [replaced in wc3-run]", 1);
+  set_name(0x6f05ff50, "BuildProgress_Begin", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f05ff50, "thiscall: (its building, the time's place, 1: its cost is given back if it's cancelled): begun, its life a tenth. Virtual +0x350. [replaced in wc3-run]", 1);
   set_name(0x6f061d20, "Queue_TakeOut", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f061d20, "thiscall: (which place) those after it moved up. The queue (Aque): +0xA0 how many places, 7, +0xA4 types, +0xC4 the heroes' agents, 12 bytes each, +0x11C levels. [replaced in wc3-run]", 1);
   set_name(0x6f062320, "Queue_Cancel", SN_NOWARN | SN_FORCE);
@@ -291,6 +303,8 @@ static main() {
   set_func_cmt(0x6f0c6940, "thiscall: CAbilityAttack::GetDamageAmount: by the weapon (+0x2b8) its dice (+0x88), sides (+0x94), base damage (+0xa0) and what's added (+0xac), 4 bytes a weapon; the cooldown is at +0x158, 8 bytes a weapon. [replaced in wc3-run]", 1);
   set_name(0x6f0c6b30, "Attack_Reach", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f0c6b30, "thiscall: (out, weapon): how far it reaches. [replaced in wc3-run]", 1);
+  set_name(0x6f0c6eb0, "Attack_SpeedFactor", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f0c6eb0, "thiscall: How many times faster it strikes, within 0x6FAB0078 (0.2) and 0x6FAB0074 (5). [replaced in wc3-run]", 1);
   set_name(0x6f0c7160, "Attack_AtGround", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f0c7160, "thiscall: (weapon or -1, 1): whether it strikes the ground. [replaced in wc3-run]", 1);
   set_name(0x6f0c8930, "Attack_Animate", SN_NOWARN | SN_FORCE);
@@ -439,6 +453,10 @@ static main() {
   set_func_cmt(0x6f0fd040, "thiscall: (this: an inventory; an item, 1 for its sound): in the first free slot. [replaced in wc3-run]", 1);
   set_name(0x6f0fd1b0, "Inventory_PickUp", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f0fd1b0, "thiscall: (this: an inventory; an item): the order done, the unit there. [replaced in wc3-run]", 1);
+  set_name(0x6f106990, "BuildProgress_Make", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f106990, "An ability ABnP made (CAbilityBuildInProgress), no one's yet. [replaced in wc3-run]", 1);
+  set_name(0x6f107690, "ItemBuild_Build", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f107690, "thiscall: CAbilityItemBuild (a tiny castle): its building made and begun. [replaced in wc3-run]", 1);
   set_name(0x6f10e370, "Vec2_FromAngle", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f10e370, "A vector by its length and angle. [replaced in wc3-run]", 1);
   set_name(0x6f127db0, "Ability_EnableOfIllusion", SN_NOWARN | SN_FORCE);
@@ -535,6 +553,8 @@ static main() {
   set_func_cmt(0x6f24cdf0, "fastcall: (unit, id; item or 0, 0, the item's slot): an ability made and added to a unit (pops 12). [replaced in wc3-run]", 1);
   set_name(0x6f24f3e0, "Ground_HeightSeen", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f24f3e0, "fastcall: GetLocationZ's: Ground_HeightOver, or the water's over it. [replaced in wc3-run]", 1);
+  set_name(0x6f2552f0, "Targets_Whole", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f2552f0, "fastcall: (targets allowed): each group none of which is named filled with its usual ones. [replaced in wc3-run]", 1);
   set_name(0x6f2556b0, "Damage_Clear", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f2556b0, "fastcall: A damage's record made empty. [replaced in wc3-run]", 1);
   set_name(0x6f2556e0, "Damage_Init", SN_NOWARN | SN_FORCE);
@@ -627,6 +647,8 @@ static main() {
   set_func_cmt(0x6f26dd90, "fastcall: (a unit, where to): its look's axes in a frame (set by Sprite_TurnedBy).", 1);
   set_name(0x6f26de00, "Unit_SetMoveSpeed", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f26de00, "thiscall [replaced in wc3-run]", 1);
+  set_name(0x6f26e080, "Move_ReadBounds", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f26e080, "fastcall: The constants MinUnitSpeed, MaxUnitSpeed, MinBldgSpeed, MaxBldgSpeed read (0x6FAB444C on) within 1 and 522 (0x6FAB443C on). As a game begins. [replaced in wc3-run]", 1);
   set_name(0x6f26eb50, "Unit_ExperienceFor", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f26eb50, "thiscall: What a hero needs for the level after this one; 0 of others. [replaced in wc3-run]", 1);
   set_name(0x6f26ec20, "Unit_ItemInSlot", SN_NOWARN | SN_FORCE);
@@ -935,8 +957,14 @@ static main() {
   set_func_cmt(0x6f2ab680, "thiscall: (this: an item, a destructable; as Unit_HeightAt): how high it stands there; its method +0xE4. [replaced in wc3-run]", 1);
   set_name(0x6f2ab790, "Widget_SetBlendTime", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f2ab790, "thiscall: The seconds between two animations of its sprite, 0 to 1. [replaced in wc3-run]", 1);
+  set_name(0x6f2ac340, "Widget_Footprint", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f2ac340, "thiscall: (alive or not): its type's footprint, the living one's or the dead one's (0x6F32D0D0), 0 none. [replaced in wc3-run]", 1);
   set_name(0x6f2ac450, "Unit_AddMaxLife", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f2ac450, "thiscall: (the unit; a real by pointer, 1): its most life more, the life by the share.", 1);
+  set_name(0x6f2ad0c0, "Widget_InWay", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f2ad0c0, "thiscall: (told of what bumps into it, ways go round it, alive): its footprint put on the ground (+0x34). Virtual +0x148. [replaced in wc3-run]", 1);
+  set_name(0x6f2ad300, "Widget_OutOfWay", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f2ad300, "thiscall: (told, alive): its footprint taken off. Virtual +0x14C. [replaced in wc3-run]", 1);
   set_name(0x6f2ad4d0, "Widget_FireDeath", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f2ad4d0, "fastcall: (a widget): its death told, TriggerRegisterDeathEvent's (Widget_FireDeathEvent), then those it's referred to by (0xD01A0). Every widget's comes here, an item's taken away too. [replaced in wc3-run]", 1);
   set_name(0x6f2ada80, "Widget_Damaged", SN_NOWARN | SN_FORCE);
@@ -4407,6 +4435,8 @@ static main() {
   set_func_cmt(0x6f41d1d0, "thiscall: (the unit, the transport; pops 8) EVENT_PLAYER_UNIT_LOADED (0x80233) told, if a trigger is there for it; its data +0x20 the player's id, +0x2C the unit's, +0x38 the other's. Copied for the player's DAMAGING and DAMAGED of ours. [replaced in wc3-run]", 1);
   set_name(0x6f41d410, "Player_TellPickUp", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f41d410, "thiscall: (this: a player; the unit, the item): EVENT_PLAYER_UNIT_PICKUP_ITEM. [replaced in wc3-run]", 1);
+  set_name(0x6f41d650, "Player_BuildingBegun", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f41d650, "thiscall: (a building): the event 0x8021A, told to its owner's. [replaced in wc3-run]", 1);
   set_name(0x6f41fa00, "Selection_Shown", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f41fa00, "thiscall: The unit shown of a player's selection (the player's +0x34): [this+0x1E0]. [replaced in wc3-run]", 1);
   set_name(0x6f421690, "UnitList_Add", SN_NOWARN | SN_FORCE);

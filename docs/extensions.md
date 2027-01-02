@@ -1260,6 +1260,35 @@ tests/maps/frame-events-net.sh`.
   what units do.
 - Off the map: 0, no.
 
+### The game's rules
+
+`src/game/game_rules.rs`; checked by `tests/maps/game-rules`. The game's side: the
+same for all players, kept in a save, the game's own again for the next map.
+
+| | First | Within |
+|---|---|---|
+| `Get/SetMoveSpeedMinAllowed`, `-MaxAllowed` | the map's constants (150, 400) | 1 to 5000 |
+| `Get/SetAttackSpeedMinBonus`, `-MaxBonus` | 0.2, 5: times faster, not what's added | 0.01 to 100 |
+| `Get/SetVisionMax` | 1800 | 0 to 10000 |
+
+- **Bounds**: one out of reason is brought within it, one that's no number changes
+  nothing. Those of speed are for units whose type sets none; over 522 too; every
+  unit's speed is worked out again at once. The least over the most: the most wins.
+- **`IsWidgetTargetAllowed(who, target, flags)`**: as an ability with these targets
+  allowed asks; what the flags say nothing of is as in the object data (alive,
+  no matter whose ...). `who` may be null. The flags: `TARGET_FLAG_...`.
+- **`GetSpellTargetWidget`**: of a spell's event, a unit, an item or a destructable.
+- **`CreateBuilding`**: a building just begun, no builder, nothing paid, nothing
+  given back if it's cancelled. By `Ex` it goes up by itself or not, workers
+  may help or not (who builds so, a peasant: `repair`). With neither it stands
+  till `UnitSetConstructionProgress`. What's no building: null.
+- **`DeactivateWidgetCollision`, `ActivateWidgetCollision`**: a unit, a building, a
+  tree out of others' way and back. `isPathingObstacle`: whether ways go round what
+  has no footprint (a unit); `liveFootprint` false: the dead one's (most have none);
+  `causeInterferenceEvents`: whether it's told of what bumps into it.
+- **`GetMiscDataString(section, key, index)`**: a constant's text (`MiscData.txt`,
+  `MiscGame.txt`, the map's own first), "" for none.
+
 ### The water
 
 `src/game/reforged_water.rs`, drawn by `src/win/d3d8/water_look.rs`; checked by

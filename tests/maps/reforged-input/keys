@@ -46,7 +46,7 @@
 # A dialog, its button (its middle: in a small window it begins below 0.4).
 +19700ms:key 57
 +20200ms:click 0.5 0.4296875
-# No control.
-+22800ms:key 57
-+23100ms:click 0.5 0.4010417
-+24400ms:key 57
+# No control. (The dialog's click may come most of a second late.)
++23500ms:key 57
++23800ms:click 0.5 0.4010417
++26700ms:key 57
