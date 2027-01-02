@@ -1754,7 +1754,7 @@ static main() {
   set_name(0x6f36d9f0, "Minimap_Constructor", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f36d9f0, "thiscall: CMinimap (the interface's +0x3C0): 16 pings (+0x5D8, 0x28 bytes each), 256 waypoints (+0x5EC), the camps' sprites (+0x19C, +0x1AC), its colours from MiscData. [replaced in wc3-run]", 1);
   set_name(0x6f36e8b0, "Minimap_Make", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f36e8b0, "thiscall: CMinimap's pictures and measures (+0x644 its rectangle, +0x654 on the ways between it, the world and the pixels) let go and made by where it is now (its vtable's 57th). The ground's picture +0x17C, 256 by 256, drawn anew by +0x61C = 1.", 1);
+  set_func_cmt(0x6f36e8b0, "thiscall: CMinimap's pictures and measures (+0x644 its rectangle from its own corner, +0x66C the corner on the screen, +0x654 on the ways between it, the world and the pixels: +0x750 the world's to its corner, +0x774 to the screen) let go and made by where it is now (its vtable's 57th). The ground's picture +0x17C, 256 by 256, drawn anew by +0x61C = 1.", 1);
   set_name(0x6f36f8d0, "PortraitButton_Constructor", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f36f8d0, "thiscall: CPortraitButton's: its light too (direction -1, 0.8, -1; strengths 0.33 and 1).", 1);
   set_name(0x6f370a90, "HeroIcons_Show", SN_NOWARN | SN_FORCE);

@@ -440,15 +440,19 @@ pub(super) fn typing() -> bool {
 /// The ground under a pixel of the game's, its bits; 0, 0 where the game has
 /// none (the bar at the top).
 fn ground(cpu: &mut dyn Cpu, (x, y): (i32, i32)) -> [u32; 3] {
+    let (w, h) = frames::window();
+    if w <= 0.0 || h <= 0.0 { [0; 3] } else { ground_at(cpu, x as f32 / w * 0.8, (1.0 - y as f32 / h) * 0.6) }
+}
+
+/// The same under a place of the screen, 0.8 by 0.6.
+pub(super) fn ground_at(cpu: &mut dyn Cpu, x: f32, y: f32) -> [u32; 3] {
     let world = match rd(GAME_UI) {
         0 => 0,
         ui => rd(ui + WORLD_FRAME),
     };
-    let (w, h) = frames::window();
-    if world == 0 || w <= 0.0 || h <= 0.0 {
+    if world == 0 {
         return [0; 3];
     }
-    let (x, y) = (x as f32 / w * 0.8, (1.0 - y as f32 / h) * 0.6);
     let to = crate::win::heap::alloc(0x60);
     unsafe { mem::write(to, &[0; 0x60]) };
     let [bottom, _, top, _] = [0, 4, 8, 12].map(|o| f32::from_bits(rd(world + RECTANGLE + o)));

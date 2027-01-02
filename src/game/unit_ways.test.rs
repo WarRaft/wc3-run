@@ -11,15 +11,23 @@ fn camera() -> [f32; 16] {
 
 #[test]
 fn what_is_ahead_is_in_the_middle_of_the_world() {
-    let at = projected(&camera(), WORLD, [0.0, 0.0, 10.0]).unwrap();
+    let (at, seen) = projected(&camera(), WORLD, [0.0, 0.0, 10.0]).unwrap();
+    assert!(seen);
     assert!((at[0] - 0.4).abs() < 1e-6 && (at[1] - 0.355).abs() < 1e-6, "{at:?}");
-    let right = projected(&camera(), WORLD, [5.0, 0.0, 10.0]).unwrap();
+    let (right, _) = projected(&camera(), WORLD, [5.0, 0.0, 10.0]).unwrap();
     assert!((right[0] - 0.6).abs() < 1e-6);
 }
 
 #[test]
-fn what_is_behind_or_past_the_edge_is_nowhere() {
-    for place in [[0.0, 0.0, -10.0], [0.0, 0.0, 0.0], [11.0, 0.0, 10.0], [0.0, -11.0, 10.0]] {
+fn what_is_behind_is_nowhere() {
+    for place in [[0.0, 0.0, -10.0], [0.0, 0.0, 0.0]] {
         assert_eq!(projected(&camera(), WORLD, place), None, "{place:?}");
+    }
+}
+
+#[test]
+fn what_is_past_the_edge_is_not_seen() {
+    for place in [[11.0, 0.0, 10.0], [0.0, -11.0, 10.0]] {
+        assert!(projected(&camera(), WORLD, place).is_some_and(|(_, seen)| !seen), "{place:?}");
     }
 }

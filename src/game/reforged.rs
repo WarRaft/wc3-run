@@ -191,5 +191,13 @@ pub const NATIVES: &[Native] = &[
     // (UjAPI's.)
     Native { name: "ConvertTradeState", signature: "(I)Htradestate;", handler: convert },
     Native { name: "ConvertDestructableStringField", signature: "(I)Hdestructablestringfield;", handler: convert },
+    Native { name: "ConvertMappedField", signature: "(I)Hmappedfield;", handler: convert },
+    Native { name: "ConvertAttachmentType", signature: "(I)Hattachmenttype;", handler: convert },
+    Native { name: "ConvertBoneType", signature: "(I)Hbonetype;", handler: convert },
+    Native { name: "ConvertCursorAnimType", signature: "(I)Hcursoranimtype;", handler: convert },
+    Native { name: "ConvertDamageFlag", signature: "(I)Hdamageflag;", handler: convert },
+    Native { name: "ConvertTimeType", signature: "(I)Htimetype;", handler: convert },
+    Native { name: "ConvertRenderStage", signature: "(I)Hrenderstage;", handler: convert },
+    Native { name: "ConvertConnectionType", signature: "(I)Hconnectiontype;", handler: convert },
     Native { name: "ConvertLoadoutSlot", signature: "(I)Hloadoutslot;", handler: convert },
 ];

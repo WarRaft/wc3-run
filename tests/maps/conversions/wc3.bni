@@ -1,0 +1,20 @@
+// UjAPI's conversions, the world's places on the screen and the minimap (src/game/conversions.rs, screen_places.rs), the same AngelScript run by ours and by UjAPI
+// (MAP=conversions tests/maps/reforged.sh).
+
+[project]
+game="/Volumes/TrascendSSD/Warcraft III (Vanilla)/Warcraft III 1.26a Full (EN)"
+
+[map]
+root=../features/map
+
+[code]
+sources=src
+
+[build]
+script=as
+out=build/conversions.w3x
+
+[build]
+name=ujapi
+script=as
+out=build/conversions-ujapi.w3x

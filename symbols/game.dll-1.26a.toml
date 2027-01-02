@@ -7552,7 +7552,7 @@ about = "The interface's big tooltip (+0x1CC), made if it isn't yet."
 at = 0x6F36E8B0
 name = "Minimap_Make"
 conv = "thiscall"
-about = "CMinimap's pictures and measures (+0x644 its rectangle, +0x654 on the ways between it, the world and the pixels) let go and made by where it is now (its vtable's 57th). The ground's picture +0x17C, 256 by 256, drawn anew by +0x61C = 1."
+about = "CMinimap's pictures and measures (+0x644 its rectangle from its own corner, +0x66C the corner on the screen, +0x654 on the ways between it, the world and the pixels: +0x750 the world's to its corner, +0x774 to the screen) let go and made by where it is now (its vtable's 57th). The ground's picture +0x17C, 256 by 256, drawn anew by +0x61C = 1."
 
 [[function]]
 at = 0x6F390EE0

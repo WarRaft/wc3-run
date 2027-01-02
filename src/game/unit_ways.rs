@@ -837,10 +837,16 @@ fn on_screen(c: &mut Call, side: u32) -> u64 {
 /// A place's on the interface's screen, by its world's camera as it's now;
 /// 0 out of the world's rectangle, and behind the camera.
 pub(super) fn point_on_screen(cpu: &mut dyn Cpu, place: [f32; 3], side: u32) -> u64 {
+    seen_at(cpu, place).filter(|(_, in_it)| *in_it).map_or(0, |(at, _)| at[side as usize].to_bits() as u64)
+}
+
+/// The same past the world's rectangle too, and whether it's in it; none
+/// behind the camera.
+pub(super) fn seen_at(cpu: &mut dyn Cpu, place: [f32; 3]) -> Option<([f32; 2], bool)> {
     let ui = hook::call_fast(cpu, INTERFACE, 0, 0, &[]);
     let world = if ui == 0 { 0 } else { rd(ui + WORLD) };
     if world == 0 {
-        return 0;
+        return None;
     }
     let m = with(&[0; 44], |at| {
         let (view, matrix) = (at + 64, at + 112);
@@ -853,14 +859,14 @@ pub(super) fn point_on_screen(cpu: &mut dyn Cpu, place: [f32; 3], side: u32) -> 
         std::array::from_fn(|i| real(rd(matrix + 4 * i as u32)))
     });
     let rectangle = std::array::from_fn(|i| real(rd(world + RECTANGLE + 4 * i as u32)));
-    projected(&m, rectangle, place).map_or(0, |at| at[side as usize].to_bits() as u64)
+    projected(&m, rectangle, place)
 }
 
-fn projected(m: &[f32; 16], [bottom, left, top, right]: [f32; 4], [x, y, z]: [f32; 3]) -> Option<[f32; 2]> {
+fn projected(m: &[f32; 16], [bottom, left, top, right]: [f32; 4], [x, y, z]: [f32; 3]) -> Option<([f32; 2], bool)> {
     let by = |c: usize| x * m[c] + y * m[c + 4] + z * m[c + 8] + m[c + 12];
     let w = by(3);
     let [a, b] = [0, 1].map(|c| by(c) / w);
-    (w > 0.0 && a.abs() < 1.0 && b.abs() < 1.0).then(|| [left + (right - left) * (a + 1.0) / 2.0, bottom + (top - bottom) * (b + 1.0) / 2.0])
+    (w > 0.0).then(|| ([left + (right - left) * (a + 1.0) / 2.0, bottom + (top - bottom) * (b + 1.0) / 2.0], a.abs() < 1.0 && b.abs() < 1.0))
 }
 
 // Orders.

@@ -6,6 +6,7 @@
 //! they are.
 
 use super::features::Native;
+use super::frames::{bytes, give_string};
 use super::handlelists::{self, EFFECT, is_a, object};
 use crate::cpu::{Call, Cpu};
 
@@ -41,11 +42,67 @@ fn colour(c: &mut Call) -> u64 {
     c.args()[..4].iter().fold(0, |all, v| all << 8 | (*v).min(0xFF)) as u64
 }
 
+fn yes_or_no(c: &mut Call) -> u64 {
+    let s = if c.arg(0) != 0 { "true" } else { "false" };
+    give_string(c.cpu, s)
+}
+
+const DIGITS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+fn encode(s: &[u8]) -> Vec<u8> {
+    let mut to = Vec::with_capacity(s.len().div_ceil(3) * 4);
+    for three in s.chunks(3) {
+        let all = (0..3).fold(0, |all, i| all << 8 | *three.get(i).unwrap_or(&0) as usize);
+        to.extend((0..4).map(|i| if i <= three.len() { DIGITS[all >> (18 - 6 * i) & 63] } else { b'=' }));
+    }
+    to
+}
+
+/// None of what isn't Base64. Its `=` at the end may be left out, blanks are
+/// passed over.
+fn decode(s: &[u8]) -> Option<Vec<u8>> {
+    let s: Vec<u8> = s.iter().copied().filter(|b| !b.is_ascii_whitespace()).collect();
+    let end = s.iter().rposition(|b| *b != b'=').map_or(0, |i| i + 1);
+    if s.len() - end > 2 || end % 4 == 1 {
+        return None;
+    }
+    let digits = s[..end].iter().map(|b| DIGITS.iter().position(|d| d == b)).collect::<Option<Vec<_>>>()?;
+    let mut to = Vec::with_capacity(end / 4 * 3 + 2);
+    for four in digits.chunks(4) {
+        let all = (0..4).fold(0, |all, i| all << 6 | four.get(i).unwrap_or(&0));
+        to.extend((0..four.len() - 1).map(|i| (all >> (16 - 8 * i)) as u8));
+    }
+    Some(to)
+}
+
+fn to_base64(c: &mut Call) -> u64 {
+    let s = c.arg(0);
+    let s = encode(&bytes(c.cpu, s));
+    give_string(c.cpu, s)
+}
+
+/// (A string ends at its first 0.)
+fn from_base64(c: &mut Call) -> u64 {
+    let s = c.arg(0);
+    let s = decode(&bytes(c.cpu, s)).unwrap_or_default();
+    let end = s.iter().position(|b| *b == 0).unwrap_or(s.len());
+    give_string(c.cpu, &s[..end])
+}
+
 macro_rules! natives {
     ($($name:literal $type:literal $class:literal;)+ | $($number:literal $of:literal;)+) => {
         &[
             &[
                 Native { name: "ConvertColour", signature: "(IIII)I", handler: colour },
+                Native { name: "B2I", signature: "(B)I", handler: |c| (c.arg(0) != 0) as u64 },
+                Native { name: "B2S", signature: "(B)S", handler: yes_or_no },
+                Native { name: "IntegerToHandle", signature: "(I)Hhandle;", handler: as_it_is },
+                // (A function's number in the thread's list of those the
+                // script gave: of any other number the VM makes none.)
+                Native { name: "C2I", signature: "(C)I", handler: as_it_is },
+                Native { name: "I2C", signature: "(I)C", handler: as_it_is },
+                Native { name: "StringToBase64", signature: "(S)S", handler: to_base64 },
+                Native { name: "StringFromBase64", signature: "(S)S", handler: from_base64 },
                 Native { name: "HandleToHandle", signature: "(Hhandle;)Hhandle;", handler: as_it_is },
                 Native { name: "HandleToAgent", signature: "(Hhandle;)Hagent;", handler: to_agent },
                 Native { name: "HandleToEffect", signature: "(Hhandle;)Heffect;", handler: to::<EFFECT> },
@@ -144,3 +201,7 @@ pub const NATIVES: &[&[Native]] = natives! {
     "AnimType" "animtype";
     "SubAnimType" "subanimtype";
 };
+
+#[cfg(test)]
+#[path = "conversions.test.rs"]
+mod tests;

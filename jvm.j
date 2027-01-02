@@ -34,6 +34,16 @@ type itemdisableflag extends handle
 type abilitytype extends handle
 type tradestate extends handle
 type destructablestringfield extends handle
+type mappedfield extends handle
+type mappedtype extends handle
+type attachmenttype extends mappedtype
+type bonetype extends attachmenttype
+type cursoranimtype extends mappedtype
+type flagtype extends handle
+type damageflag extends flagtype
+type timetype extends handle
+type renderstage extends handle
+type connectiontype extends handle
 type unitintegerfield extends handle
 type unitrealfield extends handle
 type unitbooleanfield extends handle
@@ -382,6 +392,14 @@ native BlzSetUnitWeaponStringField takes unit whichUnit, unitweaponstringfield w
 
 // Reforged's types' values: a number (or a field's code) as it is.
 constant native ConvertMouseButtonType takes integer i returns mousebuttontype
+constant native ConvertMappedField takes integer i returns mappedfield
+constant native ConvertAttachmentType takes integer i returns attachmenttype
+constant native ConvertBoneType takes integer i returns bonetype
+constant native ConvertCursorAnimType takes integer i returns cursoranimtype
+constant native ConvertDamageFlag takes integer i returns damageflag
+constant native ConvertTimeType takes integer i returns timetype
+constant native ConvertRenderStage takes integer i returns renderstage
+constant native ConvertConnectionType takes integer i returns connectiontype
 constant native ConvertAnimType takes integer i returns animtype
 constant native ConvertSubAnimType takes integer i returns subanimtype
 constant native ConvertOsKeyType takes integer i returns oskeytype
@@ -4182,6 +4200,106 @@ globals
     constant abilitystringfield BUFF_SF_ICON_NORMAL = ConvertAbilityStringField('fart')
     constant abilitystringfield BUFF_SF_TOOLTIP_NORMAL = ConvertAbilityStringField('ftip')
     constant abilitystringfield BUFF_SF_TOOLTIP_NORMAL_EXTENDED = ConvertAbilityStringField('fube')
+    constant mappedfield MAPPED_FIELD_ATTACHMENT = ConvertMappedField(0)
+    constant mappedfield MAPPED_FIELD_BONE = ConvertMappedField(1)
+    constant mappedfield MAPPED_FIELD_ANIMATION = ConvertMappedField(2)
+    constant mappedfield MAPPED_FIELD_SUB_ANIMATION = ConvertMappedField(3)
+    constant mappedfield MAPPED_CURSOR_SUB_ANIMATION = ConvertMappedField(4)
+    constant attachmenttype ATTACHMENT_TYPE_CHEST = ConvertAttachmentType('ches')
+    constant attachmenttype ATTACHMENT_TYPE_FEET = ConvertAttachmentType('feet')
+    constant attachmenttype ATTACHMENT_TYPE_FOOT = ConvertAttachmentType('foot')
+    constant attachmenttype ATTACHMENT_TYPE_HAND = ConvertAttachmentType('hand')
+    constant attachmenttype ATTACHMENT_TYPE_HEAD = ConvertAttachmentType('head')
+    constant attachmenttype ATTACHMENT_TYPE_ORIGIN = ConvertAttachmentType('orig')
+    constant attachmenttype ATTACHMENT_TYPE_OVERHEAD = ConvertAttachmentType('over')
+    constant attachmenttype ATTACHMENT_TYPE_SPRITE = ConvertAttachmentType('spri')
+    constant attachmenttype ATTACHMENT_TYPE_WEAPON = ConvertAttachmentType('weap')
+    constant attachmenttype ATTACHMENT_TYPE_ALTERNATE = ConvertAttachmentType('alte')
+    constant attachmenttype ATTACHMENT_TYPE_LEFT = ConvertAttachmentType('left')
+    constant attachmenttype ATTACHMENT_TYPE_RIGHT = ConvertAttachmentType('righ')
+    constant attachmenttype ATTACHMENT_TYPE_MOUNT = ConvertAttachmentType('moun')
+    constant attachmenttype ATTACHMENT_TYPE_REAR = ConvertAttachmentType('rear')
+    constant attachmenttype ATTACHMENT_TYPE_SMART = ConvertAttachmentType('smar')
+    constant attachmenttype ATTACHMENT_TYPE_FIRST = ConvertAttachmentType('firs')
+    constant attachmenttype ATTACHMENT_TYPE_SECOND = ConvertAttachmentType('seco')
+    constant attachmenttype ATTACHMENT_TYPE_THIRD = ConvertAttachmentType('thir')
+    constant attachmenttype ATTACHMENT_TYPE_FOURTH = ConvertAttachmentType('four')
+    constant attachmenttype ATTACHMENT_TYPE_FIFTH = ConvertAttachmentType('fift')
+    constant attachmenttype ATTACHMENT_TYPE_SIXTH = ConvertAttachmentType('sixt')
+    constant attachmenttype ATTACHMENT_TYPE_SMALL = ConvertAttachmentType('smal')
+    constant attachmenttype ATTACHMENT_TYPE_MEDIUM = ConvertAttachmentType('medi')
+    constant attachmenttype ATTACHMENT_TYPE_LARGE = ConvertAttachmentType('larg')
+    constant attachmenttype ATTACHMENT_TYPE_GOLD = ConvertAttachmentType('gold')
+    constant attachmenttype ATTACHMENT_TYPE_RALLYPOINT = ConvertAttachmentType('rall')
+    constant attachmenttype ATTACHMENT_TYPE_EAT_TREE = ConvertAttachmentType('eatt')
+    constant bonetype BONE_TYPE_CHEST = ConvertBoneType('ches')
+    constant bonetype BONE_TYPE_FOOT = ConvertBoneType('foot')
+    constant bonetype BONE_TYPE_HAND = ConvertBoneType('hand')
+    constant bonetype BONE_TYPE_HEAD = ConvertBoneType('head')
+    constant bonetype BONE_TYPE_TURRET = ConvertBoneType('turr')
+    constant bonetype BONE_TYPE_ALTERNATE = ConvertBoneType('alte')
+    constant bonetype BONE_TYPE_LEFT = ConvertBoneType('left')
+    constant bonetype BONE_TYPE_RIGHT = ConvertBoneType('righ')
+    constant bonetype BONE_TYPE_MOUNT = ConvertBoneType('moun')
+    constant bonetype BONE_TYPE_SMART = ConvertBoneType('smar')
+    constant cursoranimtype CURSORANIM_TYPE_NORMAL = ConvertCursorAnimType(0)
+    constant cursoranimtype CURSORANIM_TYPE_SELECT = ConvertCursorAnimType(1)
+    constant cursoranimtype CURSORANIM_TYPE_TARGET = ConvertCursorAnimType(2)
+    constant cursoranimtype CURSORANIM_TYPE_TARGET_SELECT = ConvertCursorAnimType(3)
+    constant cursoranimtype CURSORANIM_TYPE_INVALID_TARGET = ConvertCursorAnimType(4)
+    constant cursoranimtype CURSORANIM_TYPE_HOLD_ITEM = ConvertCursorAnimType(5)
+    constant cursoranimtype CURSORANIM_TYPE_SCROLL = ConvertCursorAnimType(6)
+    constant cursoranimtype CURSORANIM_TYPE_LEFT = ConvertCursorAnimType(7)
+    constant cursoranimtype CURSORANIM_TYPE_RIGHT = ConvertCursorAnimType(8)
+    constant cursoranimtype CURSORANIM_TYPE_UP = ConvertCursorAnimType(9)
+    constant cursoranimtype CURSORANIM_TYPE_DOWN = ConvertCursorAnimType(10)
+    constant damageflag DAMAGE_FLAG_MELEE = ConvertDamageFlag(0)
+    constant damageflag DAMAGE_FLAG_RANGED = ConvertDamageFlag(1)
+    constant damageflag DAMAGE_FLAG_IGNORE_SOURCE = ConvertDamageFlag(2)
+    constant damageflag DAMAGE_FLAG_CALL_FOR_HELP = ConvertDamageFlag(4)
+    constant damageflag DAMAGE_FLAG_EXPLOSION = ConvertDamageFlag(8)
+    constant damageflag DAMAGE_FLAG_NOTIFY_ONLY = ConvertDamageFlag(16)
+    constant damageflag DAMAGE_FLAG_INVULNERABLE = ConvertDamageFlag(32)
+    constant damageflag DAMAGE_FLAG_DONT_CALL_FOR_HELP = ConvertDamageFlag(64)
+    constant damageflag DAMAGE_FLAG_ATTACK_ONCE = ConvertDamageFlag(128)
+    constant damageflag DAMAGE_FLAG_ATTACK = ConvertDamageFlag(256)
+    constant damageflag DAMAGE_FLAG_NO_PLAYER_MESSAGE = ConvertDamageFlag(512)
+    constant damageflag DAMAGE_FLAG_NEVER_MISS = ConvertDamageFlag(1024)
+    constant damageflag DAMAGE_FLAG_ACTUAL_ATTACK = ConvertDamageFlag(1073741824)
+    constant timetype TIME_TYPE_YEAR = ConvertTimeType(0)
+    constant timetype TIME_TYPE_MONTH = ConvertTimeType(1)
+    constant timetype TIME_TYPE_DAY_OF_WEEK = ConvertTimeType(2)
+    constant timetype TIME_TYPE_DAY = ConvertTimeType(3)
+    constant timetype TIME_TYPE_HOUR = ConvertTimeType(4)
+    constant timetype TIME_TYPE_MINUTE = ConvertTimeType(5)
+    constant timetype TIME_TYPE_SECOND = ConvertTimeType(6)
+    constant timetype TIME_TYPE_MILLISECOND = ConvertTimeType(7)
+    constant renderstage RENDER_STAGE_SKYBOX = ConvertRenderStage(0)
+    constant renderstage RENDER_STAGE_TERRAIN = ConvertRenderStage(1)
+    constant renderstage RENDER_STAGE_FOG_OF_WAR = ConvertRenderStage(2)
+    constant renderstage RENDER_STAGE_TERRAIN_SHADOW = ConvertRenderStage(3)
+    constant renderstage RENDER_STAGE_WATER_SHADOW = ConvertRenderStage(4)
+    constant renderstage RENDER_STAGE_BLIGHT = ConvertRenderStage(5)
+    constant renderstage RENDER_STAGE_WEATHER = ConvertRenderStage(6)
+    constant renderstage RENDER_STAGE_SELECTION_CIRCLE = ConvertRenderStage(7)
+    constant renderstage RENDER_STAGE_INDICATOR = ConvertRenderStage(8)
+    constant renderstage RENDER_STAGE_FOOTPRINT = ConvertRenderStage(9)
+    constant renderstage RENDER_STAGE_DOODAD = ConvertRenderStage(10)
+    constant renderstage RENDER_STAGE_SPRITE = ConvertRenderStage(11)
+    constant renderstage RENDER_STAGE_SELECTION_SPRITE = ConvertRenderStage(12)
+    constant renderstage RENDER_STAGE_DECORATION = ConvertRenderStage(13)
+    constant renderstage RENDER_STAGE_WATER = ConvertRenderStage(14)
+    constant renderstage RENDER_STAGE_SELECTION_BOX = ConvertRenderStage(15)
+    constant renderstage RENDER_STAGE_TEXTURE = ConvertRenderStage(16)
+    constant renderstage RENDER_STAGE_OCCLUSION_MASK = ConvertRenderStage(17)
+    constant renderstage RENDER_STAGE_BUILDING = ConvertRenderStage(18)
+    constant renderstage RENDER_STAGE_UBERSPLAT = ConvertRenderStage(19)
+    constant renderstage RENDER_STAGE_LIGHTNING = ConvertRenderStage(20)
+    constant renderstage RENDER_STAGE_TEXTTAG = ConvertRenderStage(21)
+    constant connectiontype CONNECTION_TYPE_SINGLE_PLAYER = ConvertConnectionType(0)
+    constant connectiontype CONNECTION_TYPE_LOCAL_GAME = ConvertConnectionType(1)
+    constant connectiontype CONNECTION_TYPE_BATTLE_NET = ConvertConnectionType(2)
+    constant connectiontype CONNECTION_TYPE_REPLAY = ConvertConnectionType(3)
     constant fogstate FOG_OF_WAR_RECT = ConvertFogState(8)
     constant fogstate FOG_OF_WAR_RADIUS = ConvertFogState(16)
     constant fogstate FOG_OF_WAR_RADIUS_LOCATION = ConvertFogState(32)
@@ -4561,3 +4679,22 @@ native SetFogModifierPositionLoc takes fogmodifier whichFogModifier, location wh
 native GetFogModifierRect takes fogmodifier whichFogModifier returns rect
 native SetFogModifierRect takes fogmodifier whichFogModifier, rect whichRect returns nothing
 native SetFogModifierRectEx takes fogmodifier whichFogModifier, real minX, real minY, real maxX, real maxY returns nothing
+
+// UjAPI's: one thing as another (src/game/conversions.rs), the world, the screen and the minimap (screen_places.rs).
+native B2I takes boolean b returns integer
+native B2S takes boolean b returns string
+native IntegerToHandle takes integer i returns handle
+native I2C takes integer i returns code
+native C2I takes code c returns integer
+native StringToBase64 takes string s returns string
+native StringFromBase64 takes string s returns string
+native WorldToScreenX takes real x, real y, real z returns real
+native WorldToScreenY takes real x, real y, real z returns real
+native ScreenToWorldX takes real x, real y returns real
+native ScreenToWorldY takes real x, real y returns real
+native ScreenToWorldZ takes real x, real y returns real
+native WorldToMinimapX takes real x, real y, real z returns real
+native WorldToMinimapY takes real x, real y, real z returns real
+native MinimapToWorldX takes real x, real y returns real
+native MinimapToWorldY takes real x, real y returns real
+native MinimapToWorldZ takes real x, real y returns real

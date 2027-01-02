@@ -114,7 +114,7 @@ half idle ([performance](docs/performance.md)), so in order:
 - **Reforged's API**: its 552 natives over 1.26a's, UjAPI's coverage (384) passed; 177
   are here. The comparison (`tools/api.py`), the order and what's to be decided:
   [reforged-api](docs/reforged-api.md#the-plan).
-- **UjAPI's own natives**: 2085 of 2408; the author's AnimeCharacterFight runs
+- **UjAPI's own natives**: 2110 of 2408; the author's AnimeCharacterFight runs
   without UjAPI ([ujapi](docs/ujapi.md#left)).
 - **A map's say in the drawing** as natives (`MapGraphics`), and what of the
   frames and transitions isn't checked in the game or on Windows and Linux
