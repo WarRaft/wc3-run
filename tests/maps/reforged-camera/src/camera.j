@@ -217,8 +217,8 @@ library ReforgedCamera initializer Init requires ReforgedLines, ReforgedOwn
         call At(8.5, function Save)
         call At(9.5, function OnItsWay)
         call At(13.0, function After)
-        call At(15.0, function Write)
-        call At(18.0, function End)
+        call At(21.5, function Write)
+        call At(24.5, function End)
     endfunction
 
 endlibrary

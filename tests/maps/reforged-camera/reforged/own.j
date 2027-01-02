@@ -56,19 +56,32 @@ library ReforgedOwn requires ReforgedLines
         call EnableCameraBlocker(gone, true)
     endfunction
 
+    // The camera's taken there by frames, and a replay played fast has few: two
+    // seconds for each, and as good as there is there. What the map has is changed
+    // by the time alone: where a camera is is each player's own.
+    private function SayThere takes string what, real x, real y returns nothing
+        local real dx = GetCameraTargetPositionX() - x
+        local real dy = GetCameraTargetPositionY() - y
+        if dx * dx + dy * dy < 1.0 then
+            call Say(what, R2SW(x, 1, 1) + " " + R2SW(y, 1, 1))
+        else
+            call SayTarget(what)
+        endif
+    endfunction
+
     private function InWall takes nothing returns nothing
-        call SayTarget("a place in a blocker")
+        call SayThere("a place in a blocker", -199.0, 0.0)
         call SetCameraPosition(600.0, -100.0)
     endfunction
 
     private function InOff takes nothing returns nothing
-        call SayTarget("in one that's off")
+        call SayThere("in one that's off", 600.0, -100.0)
         call RemoveRect(gone)
         call SetCameraPosition(0.0, 600.0)
     endfunction
 
     private function InGone takes nothing returns nothing
-        call SayTarget("in one of a rect removed")
+        call SayThere("in one of a rect removed", 0.0, 600.0)
         call MoveRectTo(wall, -100.0, 0.0)
         call SetCameraPosition(-250.0, 0.0)
     endfunction
@@ -79,13 +92,13 @@ library ReforgedOwn requires ReforgedLines
         call Inputs("the input's")
         call ResetToGameCamera(0.0)
         call SetCameraPosition(-250.0, 0.0)
-        call TimerStart(CreateTimer(), 0.4, false, function InWall)
-        call TimerStart(CreateTimer(), 0.8, false, function InOff)
-        call TimerStart(CreateTimer(), 1.2, false, function InGone)
+        call TimerStart(CreateTimer(), 2.0, false, function InWall)
+        call TimerStart(CreateTimer(), 4.0, false, function InOff)
+        call TimerStart(CreateTimer(), 6.0, false, function InGone)
     endfunction
 
     function Own_End takes nothing returns nothing
-        call SayTarget("in a blocker moved")
+        call SayThere("in a blocker moved", -301.0, 0.0)
     endfunction
 
 endlibrary
