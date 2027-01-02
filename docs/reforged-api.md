@@ -263,6 +263,8 @@ lines). `tests/maps/reforged.sh` does all of it but Reforged.
     in ours.
   Ours by the posts of Reforged's: a held key repeated (1.32.10; 1.31.1 told
   one press), nothing under the bar at the top, the ground under the panel.
+  The events of keys, the mouse, frames are the player's own in ours, there sent to all
+  ([extensions.md](extensions.md#what-is-the-players-own)).
   Two things there aren't in ours: a move told as a button is let go with the
   mouse still (a bug, by the post), and the map's greatest x and y for a place
   past its edge (ours the nearest place in it). Not known of Reforged:

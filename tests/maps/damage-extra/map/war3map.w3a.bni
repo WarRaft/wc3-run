@@ -1,0 +1,15 @@
+[w3a]
+version=2
+
+[A0CR]
+_parent=AOcr
+Name="Sure crit"
+DataA[1]=100
+DataB[1]=3
+DataC[1]=10
+
+[A0BH]
+_parent=AHbh
+Name="Sure bash"
+DataA[1]=100
+DataC[1]=25

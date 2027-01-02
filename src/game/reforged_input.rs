@@ -3,10 +3,14 @@
 //! - Heard: the window's messages, as the game's own loop hands them to its
 //!   window (`message`, from user32's DispatchMessage): nothing of the
 //!   game's hooked, one flag looked at while no map asks.
-//! - Sent: as the frames' events are (`frame_events::send_as`), if a trigger
-//!   is registered for it: so in the turns of every player's game, replays
-//!   and all. Of the mouse's moves the last one, once a turn.
-//! - Run: as the command comes, each trigger registered for the player and
+//! - **Keys and the mouse are the player's own**, as the frames' events
+//!   (`frame_events`): nothing sent, the triggers run at the end of the picture
+//!   (`frame`), in this game alone; of the mouse's moves the last one. Reforged
+//!   sends them all.
+//! - Synced data is the one way from there to the game: sent as
+//!   `frame_events::send_as` does, so in the turns of every player's game,
+//!   replays and all.
+//! - Run: each trigger registered for the player and
 //!   the event, by `frame_events::run`.
 //! - An event's data is kept while an action that waits may ask for it: the
 //!   event's number is pushed as the game's response 4 (the event: a handle;
@@ -14,11 +18,12 @@
 //!   waits and in a save.
 //!
 //! TriggerRegisterPlayerEvent takes the new events here; what's registered is
-//! ours, the event returned one of the game's that nothing fires.
+//! ours, the event returned a number of ours (`triggers::own_number`), synced
+//! data's one of the game's that nothing fires.
 
 use crate::cpu::{Call, Cpu, Handler};
 use crate::game::features::Native;
-use crate::game::{frame_events, frames, handlelists, reforged_orders};
+use crate::game::{frame_events, frames, reforged_orders};
 use crate::win::host;
 use crate::win::window::Msg;
 use crate::{hook, mem};
@@ -44,12 +49,8 @@ const CTRL: u32 = 2;
 const ALT: u32 = 4;
 const WINDOWS: u32 = 8;
 
-/// The commands' caches (no map's): a key or the mouse; synced data (its
-/// prefix, its data).
-pub const INPUT: &str = "wc3run\\input";
+/// The commands' caches (no map's): synced data (its prefix, its data).
 pub const SYNC: &str = "wc3run\\sync";
-/// A value of a hashtable synced (UjAPI's `SyncSaved...`).
-pub const TABLE: &str = "wc3run\\table";
 /// A command's string, at most.
 const LONGEST: usize = 255;
 
@@ -57,14 +58,6 @@ const LONGEST: usize = 255;
 const REGISTER_PLAYER_EVENT: u32 = 0x6F3D_1C90;
 const LOCATION: u32 = 0x6F3D_03B0;
 const TRIGGER_PLAYER: u32 = 0x6F3B_B280;
-const SAVE_INTEGER: u32 = 0x6F3C_A200;
-const SAVE_REAL: u32 = 0x6F3C_A240;
-const SAVE_BOOLEAN: u32 = 0x6F3C_A280;
-const LOAD_INTEGER: u32 = 0x6F3C_AA90;
-const LOAD_REAL: u32 = 0x6F3C_AAD0;
-const LOAD_BOOLEAN: u32 = 0x6F3C_AB10;
-/// A hashtable by its handle (fastcall; 0 none).
-const TABLE_OF: u32 = 0x6F3B_ED90;
 /// A player by its handle (fastcall; 0 none), its number (a byte).
 const PLAYER_OF: u32 = 0x6F3B_D4D0;
 const PLAYER_NUMBER: u32 = 0x30;
@@ -96,10 +89,7 @@ const SIGHT: u32 = 0x6F60_72E0;
 const RECTANGLE: u32 = 0x12C;
 /// The frame that has the keyboard.
 const FOCUS: u32 = 0x6FAC_E67C;
-/// The net's object (fastcall: 0xD), its game's turns: how many so far;
-/// whether a replay plays.
-const NET_GLOBAL: u32 = 0x6F4C_34D0;
-const TURNS: u32 = 0x1C68;
+/// Whether a replay plays.
 const IN_REPLAY: u32 = 0x6F53_F160;
 
 fn rd(at: u32) -> u32 {
@@ -113,8 +103,6 @@ enum What {
     Any(u32),
     Key { key: u32, meta: u32, down: bool },
     Prefix(Vec<u8>),
-    /// A hashtable (its handle) a value came to.
-    Table(u32),
 }
 
 /// A trigger registered: its handle, its agent's id (another trigger may
@@ -125,7 +113,7 @@ struct Registered {
     agent: (u32, u32),
     player: u32,
     what: What,
-    /// What the script was given (`frame_events::never`).
+    /// What the script was given.
     its: u32,
 }
 
@@ -140,10 +128,6 @@ enum Event {
     /// bits (x, y, z); on the screen (0.8 by 0.6, from its lower left).
     Mouse { event: u32, button: u32, at: [u32; 3], screen: [u32; 2] },
     Sync { prefix: Vec<u8>, data: Vec<u8> },
-    /// A value of a hashtable: of which type (UjAPI's `variabletype`: 4
-    /// integer, 5 real, 6 string, 7 handle, 8 boolean), the hashtable's
-    /// handle, the keys; the value's bits, or the string.
-    Table { kind: u32, table: u32, keys: [u32; 2], value: u32, text: Vec<u8> },
 }
 
 impl Event {
@@ -153,7 +137,7 @@ impl Event {
             Event::Key { down: true, .. } => KEY_DOWN,
             Event::Key { .. } => KEY_UP,
             Event::Mouse { event, .. } => *event,
-            Event::Sync { .. } | Event::Table { .. } => SYNC_DATA,
+            Event::Sync { .. } => SYNC_DATA,
         }
     }
 
@@ -161,39 +145,29 @@ impl Event {
     fn is(&self, what: &What) -> bool {
         match (what, self) {
             (What::Any(KEY), Event::Key { .. }) => true,
-            (What::Any(_), Event::Table { .. }) => false,
             (What::Any(n), e) => *n == e.number(),
             (What::Key { key: k, meta: m, down: d }, Event::Key { key, side, meta, down }) => (k == key || k == side) && m == meta && d == down,
             (What::Prefix(p), Event::Sync { prefix, .. }) => p == prefix,
-            (What::Table(h), Event::Table { table, .. }) => h == table,
             _ => false,
         }
     }
 
-    /// The command's two strings.
+    /// The command's two strings (a key, the mouse: a save's).
     fn written(&self) -> (Vec<u8>, Vec<u8>) {
         match self {
             Event::Key { key, side, meta, down } => (format!("k {key:x} {side:x} {meta:x} {:x}", *down as u32).into(), Vec::new()),
-            Event::Mouse { event, button, at, screen } => {
-                (format!("m {event:x} {button:x} {:x} {:x} {:x} {:x} {:x}", at[0], at[1], at[2], screen[0], screen[1]).into(), Vec::new())
-            }
+            Event::Mouse { event, button, at: [x, y, z], screen: [sx, sy] } => (format!("m {event:x} {button:x} {x:x} {y:x} {z:x} {sx:x} {sy:x}").into(), Vec::new()),
             Event::Sync { prefix, data } => (cut(prefix).into(), cut(data).into()),
-            Event::Table { kind, table, keys: [a, b], value, text } => (format!("t {kind:x} {table:x} {a:x} {b:x} {value:x}").into(), cut(text).into()),
         }
     }
 
-    fn read(numbers: &[u8], text: &[u8]) -> Option<Event> {
+    fn read(numbers: &[u8]) -> Option<Event> {
         let numbers = std::str::from_utf8(numbers).ok()?;
         let (kind, rest) = numbers.split_once(' ')?;
         let n: Vec<u32> = rest.split(' ').map(|x| u32::from_str_radix(x, 16)).collect::<Result<_, _>>().ok()?;
         match (kind, &n[..]) {
             ("k", &[key, side, meta, down]) => Some(Event::Key { key, side, meta, down: down != 0 }),
-            ("m", &[event, button, x, y, ref rest @ ..]) if (MOUSE_DOWN..=MOUSE_MOVE).contains(&event) => {
-                // (A replay's or a save's of before: no more than the place.)
-                let of = |i: usize| rest.get(i).copied().unwrap_or(0);
-                Some(Event::Mouse { event, button, at: [x, y, of(0)], screen: [of(1), of(2)] })
-            }
-            ("t", &[kind @ 4..=8, table, a, b, value]) => Some(Event::Table { kind, table, keys: [a, b], value, text: text.into() }),
+            ("m", &[event @ MOUSE_DOWN..=MOUSE_MOVE, button, x, y, z, sx, sy]) => Some(Event::Mouse { event, button, at: [x, y, z], screen: [sx, sy] }),
             _ => None,
         }
     }
@@ -256,16 +230,18 @@ static HELD: Mutex<[bool; 256]> = Mutex::new([false; 256]);
 /// The keys whose press was an event: their release is one too, a chat opened
 /// between; one pressed in the chat isn't, let go after it.
 static PRESSED: Mutex<[bool; 256]> = Mutex::new([false; 256]);
-/// Where the mouse moved to, the game's pixels, not sent yet; where the last
-/// move was; the turn one was sent in.
+/// Where the mouse moved to, the game's pixels, not told yet; where the last
+/// move was; when one was told.
 static MOVED: Mutex<Option<(i32, i32)>> = Mutex::new(None);
 static LAST: Mutex<(i32, i32)> = Mutex::new((-1, -1));
-static SENT_IN: AtomicU32 = AtomicU32::new(u32::MAX);
 static SENT_AT: Mutex<Option<Instant>> = Mutex::new(None);
 
+/// The keys' and the mouse's events since the last picture.
+static OWN: Mutex<Vec<Event>> = Mutex::new(Vec::new());
+
 /// UjAPI's settings of the moves: whether its natives of the place on the
-/// screen, on the ground answer for them; how many ms are between two sent
-/// (never more than one a turn).
+/// screen, on the ground answer for them; how many ms are between two told
+/// (never more than one a picture).
 #[derive(Clone, Copy)]
 struct Moves {
     screen: bool,
@@ -354,9 +330,9 @@ pub fn message(cpu: &mut dyn Cpu, m: &Msg) {
                 let was = std::mem::replace(&mut pressed[side as usize], down && !typed);
                 if down { !typed } else { was }
             };
-            if told && hears(cpu, |w| matches!(w, What::Key { .. } | What::Any(KEY | KEY_DOWN | KEY_UP))) {
+            if told && hears(|w| matches!(w, What::Key { .. } | What::Any(KEY | KEY_DOWN | KEY_UP))) {
                 moved(cpu, true);
-                send(cpu, Event::Key { key, side, meta: meta(), down });
+                own(Event::Key { key, side, meta: meta(), down });
             }
         }
         0x200 => {
@@ -368,32 +344,35 @@ pub fn message(cpu: &mut dyn Cpu, m: &Msg) {
             let Some((button, down)) = button(m.msg) else { return };
             HELD.lock().unwrap()[button_key(button) as usize] = down;
             let event = if down { MOUSE_DOWN } else { MOUSE_UP };
-            if hears(cpu, |w| *w == What::Any(event)) {
+            if hears(|w| *w == What::Any(event)) {
                 moved(cpu, true);
                 let (at, screen) = (ground(cpu, place), on_screen(place));
-                send(cpu, Event::Mouse { event, button, at, screen });
+                own( Event::Mouse { event, button, at, screen });
             }
         }
     }
 }
 
-/// Each frame presented: the mouse's last move sent, once a turn.
+/// Each picture's end, the script at rest: the mouse's last move and what
+/// was pressed told.
 pub fn frame(cpu: &mut dyn Cpu) {
     if LISTENS.load(Ordering::Relaxed) {
         moved(cpu, false);
+        let all = std::mem::take(&mut *OWN.lock().unwrap());
+        if !all.is_empty() && hears(|_| true) {
+            let me = local();
+            for e in all {
+                tell(cpu, me, e);
+            }
+        }
     }
 }
 
-/// The mouse's move not sent yet, sent: once a turn, or `now` (before what
-/// came after it).
+/// The mouse's move not told yet, told; `now`: before what came after it.
 fn moved(cpu: &mut dyn Cpu, now: bool) {
     let Some(place) = *MOVED.lock().unwrap() else { return };
-    if !hears(cpu, |w| *w == What::Any(MOUSE_MOVE)) {
+    if !hears(|w| *w == What::Any(MOUSE_MOVE)) {
         *MOVED.lock().unwrap() = None;
-        return;
-    }
-    let turn = turns(cpu);
-    if !now && turn == SENT_IN.load(Ordering::Relaxed) {
         return;
     }
     let moves = *MOVES.lock().unwrap();
@@ -404,16 +383,9 @@ fn moved(cpu: &mut dyn Cpu, now: bool) {
         }
         *sent = Some(Instant::now());
     }
-    SENT_IN.store(turn, Ordering::Relaxed);
     *MOVED.lock().unwrap() = None;
     let (at, screen) = (ground(cpu, place), on_screen(place));
-    send(cpu, Event::Mouse { event: MOUSE_MOVE, button: 0, at, screen });
-}
-
-/// How many turns the game has had.
-fn turns(cpu: &mut dyn Cpu) -> u32 {
-    let net = hook::call_fast(cpu, NET_GLOBAL, 0xD, 0, &[]);
-    if net == 0 { 0 } else { rd(rd(rd(net + 0x10) + 8) + TURNS) }
+    own(Event::Mouse { event: MOUSE_MOVE, button: 0, at, screen });
 }
 
 /// The player of this machine.
@@ -421,14 +393,14 @@ fn local() -> u32 {
     rd(rd(GAME) + 0x28) & 0xFFFF
 }
 
-/// Whether this player's game sends such an event: a game played (no
-/// replay), a trigger registered for it.
-fn hears(cpu: &mut dyn Cpu, what: impl Fn(&What) -> bool) -> bool {
+/// Whether this player's game hears such an event: a trigger's registered for
+/// it. (A replay's viewer's too.)
+fn hears(what: impl Fn(&What) -> bool) -> bool {
     if rd(GAME) == 0 || frames::no_ui() || host::is_loading() {
         return false;
     }
     let me = local();
-    REGISTERED.lock().unwrap().iter().any(|r| r.player == me && what(&r.what)) && hook::call_fast(cpu, IN_REPLAY, 0, 0, &[]) == 0
+    REGISTERED.lock().unwrap().iter().any(|r| r.player == me && what(&r.what))
 }
 
 /// Whether what's typed goes to a field (the chat's, one of the map's).
@@ -495,27 +467,21 @@ fn below(cpu: &mut dyn Cpu, world: u32, x: f32, y: f32, [bottom, top]: [f32; 2],
     true
 }
 
-fn send(cpu: &mut dyn Cpu, e: Event) {
-    // A key no trigger waits for isn't sent.
+/// Kept for the picture's end, if a trigger waits for it.
+fn own(e: Event) {
     let me = local();
-    if !REGISTERED.lock().unwrap().iter().any(|r| r.player == me && e.is(&r.what)) {
-        return;
+    if REGISTERED.lock().unwrap().iter().any(|r| r.player == me && e.is(&r.what)) {
+        OWN.lock().unwrap().push(e);
     }
-    log::debug!("input: sent: {e:?}");
-    let (a, b) = e.written();
-    frame_events::send_as(cpu, if matches!(e, Event::Sync { .. }) { SYNC } else { INPUT }, &a, &b);
 }
 
 /// The command comes to every player's game: the triggers run.
-pub fn came(cpu: &mut dyn Cpu, player: u32, cache: &str, a: Vec<u8>, b: Vec<u8>) {
-    let e = if cache == SYNC { Some(Event::Sync { prefix: a, data: b }) } else { Event::read(&a, &b) };
-    let Some(e) = e else {
-        log::warn!("input: an event of player {player} not read");
-        return;
-    };
-    if let Event::Table { .. } = e {
-        put(cpu, &e);
-    }
+pub fn came(cpu: &mut dyn Cpu, player: u32, prefix: Vec<u8>, data: Vec<u8>) {
+    tell(cpu, player, Event::Sync { prefix, data });
+}
+
+/// A player's event: its triggers run.
+fn tell(cpu: &mut dyn Cpu, player: u32, e: Event) {
     let all: Vec<Registered> = REGISTERED.lock().unwrap().iter().filter(|r| r.player == player && e.is(&r.what)).cloned().collect();
     for r in all {
         // One before may have destroyed it.
@@ -538,7 +504,9 @@ pub fn came(cpu: &mut dyn Cpu, player: u32, cache: &str, a: Vec<u8>, b: Vec<u8>)
         };
         // EVENT_PLAYER_KEY's trigger is told of that event, down or up (as UjAPI's).
         let id = if r.what == What::Any(KEY) { KEY } else { e.number() };
-        super::triggers::during(r.its, || frame_events::run(cpu, player, r.trigger, &[], &[(frame_events::TRIGGER_EVENT_ID, id), (EVENT, number)]));
+        let numbers = [(frame_events::TRIGGER_EVENT_ID, id), (EVENT, number)];
+        let own = matches!(e, Event::Key { .. } | Event::Mouse { .. });
+        super::triggers::during(r.its, || if own { frame_events::run_own(cpu, player, r.trigger, &numbers) } else { frame_events::run(cpu, player, r.trigger, &[], &numbers) });
     }
 }
 
@@ -568,7 +536,11 @@ fn register(c: &mut Call, trigger: u32, player: u32, what: What) -> u64 {
         return 0;
     }
     let player = rd(player + PLAYER_NUMBER) & 0xFF;
-    let e = frame_events::never(c.cpu, trigger);
+    let e = match what {
+        What::Any(n) if n != SYNC_DATA => super::triggers::own_number(),
+        What::Key { .. } => super::triggers::own_number(),
+        _ => frame_events::never(c.cpu, trigger),
+    };
     if e != 0 {
         REGISTERED.lock().unwrap().push(Registered { trigger, agent, player, what, its: e });
         listen();
@@ -617,75 +589,7 @@ fn sync_data(c: &mut Call) -> u64 {
 /// UjAPI's: whose data it is.
 fn sync_player(c: &mut Call) -> u64 {
     match now(c.cpu) {
-        Some(Event::Sync { .. } | Event::Table { .. }) => c.cpu.call(TRIGGER_PLAYER, &[]) as u64,
-        _ => 0,
-    }
-}
-
-// UjAPI's hashtables synced: what this player's holds sent to every player's
-// game, kept there under the same keys, the triggers told then.
-
-/// A hashtable's value of a type (`Event::Table`'s), not a string.
-fn value(cpu: &mut dyn Cpu, kind: u32, table: u32, [a, b]: [u32; 2]) -> u32 {
-    let of = match kind {
-        4 => LOAD_INTEGER,
-        5 => LOAD_REAL,
-        7 => return crate::game::projectiles::loaded(cpu, table, a, b),
-        _ => LOAD_BOOLEAN,
-    };
-    cpu.call(of, &[table, a, b])
-}
-
-/// One that came, put in the hashtable.
-fn put(cpu: &mut dyn Cpu, e: &Event) {
-    let Event::Table { kind, table, keys: [a, b], value, text } = e else { return };
-    if hook::call_fast(cpu, TABLE_OF, *table, 0, &[]) == 0 {
-        return;
-    }
-    match kind {
-        4 => _ = cpu.call(SAVE_INTEGER, &[*table, *a, *b, *value]),
-        5 => {
-            let at = crate::win::heap::alloc(4);
-            unsafe { mem::write_u32(at, *value) };
-            cpu.call(SAVE_REAL, &[*table, *a, *b, at]);
-            crate::win::heap::free(at);
-        }
-        6 => crate::game::projectiles::save_text(cpu, *table, *a, *b, text),
-        // (One of this player's alone isn't another's.)
-        7 if handlelists::object(cpu, *value).is_some() => _ = crate::game::projectiles::save_in(cpu, *table, *a, *b, *value),
-        7 => {}
-        _ => _ = cpu.call(SAVE_BOOLEAN, &[*table, *a, *b, *value]),
-    }
-}
-
-/// `kind`'s value sent; one the hashtable hasn't is sent as it's read: 0, "".
-fn send_saved(c: &mut Call, kind: u32) -> u64 {
-    let [table, a, b, ..] = c.args();
-    if hook::call_fast(c.cpu, TABLE_OF, table, 0, &[]) == 0 || hook::call_fast(c.cpu, IN_REPLAY, 0, 0, &[]) != 0 {
-        return 0;
-    }
-    let (value, text) = match kind {
-        6 => (0, crate::game::projectiles::loaded_text(c.cpu, table, a, b)),
-        _ => (value(c.cpu, kind, table, [a, b]), Vec::new()),
-    };
-    let e = Event::Table { kind, table, keys: [a, b], value, text };
-    let (a, b) = e.written();
-    frame_events::send_as(c.cpu, TABLE, &a, &b);
-    0
-}
-
-fn register_table(c: &mut Call) -> u64 {
-    let [trigger, player, table, ..] = c.args();
-    if hook::call_fast(c.cpu, TABLE_OF, table, 0, &[]) == 0 {
-        return 0;
-    }
-    register(c, trigger, player, What::Table(table))
-}
-
-/// Of the value told of.
-fn of_table(c: &mut Call, f: fn(u32, u32, [u32; 2]) -> u32) -> u64 {
-    match now(c.cpu) {
-        Some(Event::Table { kind, table, keys, .. }) => f(kind, table, keys) as u64,
+        Some(Event::Sync { .. }) => c.cpu.call(TRIGGER_PLAYER, &[]) as u64,
         _ => 0,
     }
 }
@@ -815,10 +719,14 @@ fn focus_unit(c: &mut Call) -> u64 {
     if hook::call_fast(c.cpu, UNIT_OF, h, 0, &[]) == 0 { 0 } else { h as u64 }
 }
 
-/// The last game's not carried into the next.
 /// The number of an event of ours (its handle), if it's one of these.
 pub(super) fn number_of(event: u32) -> Option<u32> {
     REGISTERED.lock().unwrap().iter().find(|r| r.its == event).and_then(|r| if let What::Any(n) = r.what { Some(n) } else { None })
+}
+
+/// The player's own events registered, by their triggers' agents.
+pub(super) fn owned() -> Vec<((u32, u32), u32)> {
+    REGISTERED.lock().unwrap().iter().filter(|r| r.its < HANDLES).map(|r| (r.agent, r.its)).collect()
 }
 
 /// Of those of its events (their handles, `never`'s) nothing's told any more.
@@ -826,6 +734,7 @@ pub(super) fn gone(events: &[u32]) {
     REGISTERED.lock().unwrap().retain(|r| !events.contains(&r.its));
 }
 
+/// The last game's not carried into the next.
 pub fn forget() {
     *MOVES.lock().unwrap() = MOVES_FIRST;
     *SENT_AT.lock().unwrap() = None;
@@ -833,7 +742,7 @@ pub fn forget() {
     *TOLD.lock().unwrap() = Told { next: 1, all: BTreeMap::new(), most: FEW };
     LISTENS.store(false, Ordering::Relaxed);
     *MOVED.lock().unwrap() = None;
-    SENT_IN.store(u32::MAX, Ordering::Relaxed);
+    OWN.lock().unwrap().clear();
 }
 
 pub fn install(cpu: &mut dyn Cpu) {
@@ -870,7 +779,6 @@ pub fn save(w: &mut Vec<u8>) {
                 saved::u32(w, 2);
                 saved::bytes(w, p);
             }
-            What::Table(h) => [3, *h].iter().for_each(|x| saved::u32(w, *x)),
         }
     }
     let told = TOLD.lock().unwrap();
@@ -898,7 +806,6 @@ pub fn load(_cpu: &mut dyn Cpu, r: &mut jass_vm::vm::saved::Reader, whole: bool)
             0 => What::Any(r.u32()?),
             1 => What::Key { key: r.u32()?, meta: r.u32()?, down: r.u32()? != 0 },
             2 => What::Prefix(r.bytes()?.to_vec()),
-            3 => What::Table(r.u32()?),
             k => return Err(format!("an event of kind {k}")),
         };
         all.push(Registered { trigger, agent, player, what, its });
@@ -908,7 +815,7 @@ pub fn load(_cpu: &mut dyn Cpu, r: &mut jass_vm::vm::saved::Reader, whole: bool)
     for _ in 0..r.u32()? {
         let (n, sync) = (r.u32()?, r.u32()? != 0);
         let (a, b) = (r.bytes()?.to_vec(), r.bytes()?.to_vec());
-        let e = if sync { Event::Sync { prefix: a, data: b } } else { Event::read(&a, &b).ok_or("an event not read")? };
+        let e = if sync { Event::Sync { prefix: a, data: b } } else { Event::read(&a).ok_or("an event not read")? };
         told.insert(n, e);
     }
     if whole {
@@ -955,16 +862,6 @@ pub const NATIVES: &[Native] = &[
     Native { name: "BlzSetMousePos", signature: "(II)V", handler: set_mouse },
     // UjAPI's.
     Native { name: "GetTriggerSyncPlayer", signature: "()Hplayer;", handler: sync_player },
-    Native { name: "TriggerRegisterPlayerHashtableDataSyncEvent", signature: "(Htrigger;Hplayer;Hhashtable;)Hevent;", handler: register_table },
-    Native { name: "SyncSavedInteger", signature: "(Hhashtable;II)V", handler: |c| send_saved(c, 4) },
-    Native { name: "SyncSavedReal", signature: "(Hhashtable;II)V", handler: |c| send_saved(c, 5) },
-    Native { name: "SyncSavedString", signature: "(Hhashtable;II)V", handler: |c| send_saved(c, 6) },
-    Native { name: "SyncSavedHandle", signature: "(Hhashtable;II)V", handler: |c| send_saved(c, 7) },
-    Native { name: "SyncSavedBoolean", signature: "(Hhashtable;II)V", handler: |c| send_saved(c, 8) },
-    Native { name: "GetSyncSavedVariableType", signature: "()Hvariabletype;", handler: |c| of_table(c, |kind, _, _| kind) },
-    Native { name: "GetSyncSavedHashtable", signature: "()Hhashtable;", handler: |c| of_table(c, |_, table, _| table) },
-    Native { name: "GetSyncSavedParentKey", signature: "()I", handler: |c| of_table(c, |_, _, keys| keys[0]) },
-    Native { name: "GetSyncSavedChildKey", signature: "()I", handler: |c| of_table(c, |_, _, keys| keys[1]) },
 ];
 
 #[cfg(test)]

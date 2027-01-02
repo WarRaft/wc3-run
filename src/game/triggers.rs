@@ -5,7 +5,8 @@
 //! A trigger has its events in a list of its own: each an agent that hears
 //! who it's of and tells the trigger. Ours that no agent of the game's tells
 //! (`frame_events::never`) are in the same list, a game's event nothing fires:
-//! whoever keeps them lets them go as they're removed (`gone`).
+//! whoever keeps them lets them go as they're removed (`gone`). The interface's
+//! and the input's are in no list of the game's (`own_number`, `owned`).
 
 use super::features::Native;
 use super::frame_events;
@@ -72,11 +73,34 @@ fn nodes(t: u32, list: u32) -> Vec<u32> {
     std::iter::successors(Some(rd(t + list)), |n| Some(rd(n + NEXT))).take_while(|n| (*n as i32) > 0 && n & 1 == 0).collect()
 }
 
+/// A trigger's actions, with their agents' ids.
+pub(super) fn actions(t: u32) -> Vec<(u32, (u32, u32))> {
+    nodes(t, ACTIONS).into_iter().map(|n| rd(n + ITS)).filter(|a| *a != 0).map(|a| (a, id_of(a))).collect()
+}
+
 fn count(c: &mut Call, list: u32) -> u64 {
     trigger(c).map_or(0, |t| nodes(t, list).len()) as u64
 }
 
+/// A number for an event the player's own (of the interface, the input), no
+/// handle of the game's: below any, so registered for one player alone it
+/// shifts none of all's.
+pub(super) fn own_number() -> u32 {
+    let all: std::collections::HashSet<u32> = frame_events::owned().into_iter().chain(reforged_input::owned()).map(|e| e.1).collect();
+    (1..0x10_0000).find(|n| !all.contains(n)).unwrap_or(0)
+}
+
+/// Those of a trigger (its agent's id).
+fn owned(agent: (u32, u32)) -> Vec<u32> {
+    frame_events::owned().into_iter().chain(reforged_input::owned()).filter(|e| e.0 == agent).map(|e| e.1).collect()
+}
+
+fn count_events(c: &mut Call) -> u64 {
+    count(c, EVENTS) + trigger(c).map_or(0, |t| owned(id_of(t)).len()) as u64
+}
+
 fn clear_events(cpu: &mut dyn Cpu, t: u32) {
+    gone(&owned(id_of(t)));
     let all: Vec<u32> = nodes(t, EVENTS).into_iter().map(|n| rd(n + ITS)).filter(|e| *e != 0).collect();
     let handles: Vec<u32> = all.into_iter().map(|e| handle(cpu, e) as u32).collect();
     gone(&handles);
@@ -118,6 +142,13 @@ fn remove(cpu: &mut dyn Cpu, node: u32) {
 
 fn remove_event(c: &mut Call) -> u64 {
     let event = c.arg(1);
+    // (A player's own: no agent, in no list of the game's.)
+    if let Some(t) = trigger(c)
+        && owned(id_of(t)).contains(&event)
+    {
+        gone(&[event]);
+        return 0;
+    }
     if let Some(n) = trigger(c).and_then(|t| node_of(c.cpu, t, event)) {
         remove(c.cpu, n);
     }
@@ -148,6 +179,14 @@ fn id_of_event(cpu: &mut dyn Cpu, e: u32) -> Option<u32> {
 fn remove_event_id(c: &mut Call) -> u64 {
     let [_, id, all, ..] = c.args();
     let Some(t) = trigger(c) else { return 0 };
+    for e in owned(id_of(t)) {
+        if reforged_input::number_of(e) == Some(id) {
+            gone(&[e]);
+            if all == 0 {
+                return 0;
+            }
+        }
+    }
     for n in nodes(t, EVENTS) {
         let e = rd(n + ITS);
         if e != 0 && id_of_event(c.cpu, e) == Some(id) {
@@ -195,13 +234,19 @@ fn event(c: &mut Call) -> u64 {
     let told = NOW.lock().unwrap().last().copied();
     match told {
         Some(Told::Its(e)) if all.contains(&e) => return handle(c.cpu, e),
+        Some(Told::Ours(h)) if owned(id_of(t)).contains(&h) => return h as u64,
         Some(Told::Ours(h)) if all.iter().any(|e| handle(c.cpu, *e) as u32 == h) => return h as u64,
         _ => {}
     }
     let id = c.cpu.call(N_EVENT_ID, &[]);
     let mut of: Vec<u32> = all;
     of.retain(|e| id_of_event(c.cpu, *e) == Some(id));
-    if let [e] = of[..] { handle(c.cpu, e) } else { 0 }
+    let mine: Vec<u32> = owned(id_of(t)).into_iter().filter(|e| reforged_input::number_of(*e) == Some(id)).collect();
+    match (&of[..], &mine[..]) {
+        ([e], []) => handle(c.cpu, *e),
+        ([], [e]) => *e as u64,
+        _ => 0,
+    }
 }
 
 /// Before the natives': who tells a trigger of each.
@@ -247,7 +292,7 @@ fn clear(c: &mut Call, all: bool) -> u64 {
 }
 
 pub const NATIVES: &[Native] = &[
-    Native { name: "TriggerCountEvents", signature: "(Htrigger;)I", handler: |c| count(c, EVENTS) },
+    Native { name: "TriggerCountEvents", signature: "(Htrigger;)I", handler: count_events },
     Native { name: "TriggerCountConditions", signature: "(Htrigger;)I", handler: |c| count(c, CONDITIONS) },
     Native { name: "TriggerCountActions", signature: "(Htrigger;)I", handler: |c| count(c, ACTIONS) },
     Native { name: "GetTriggerEvent", signature: "()Hevent;", handler: event },

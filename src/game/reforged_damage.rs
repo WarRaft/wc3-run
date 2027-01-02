@@ -142,13 +142,17 @@ const AGENT_OF: u32 = 0x6F47_86B0;
 const ZERO: u32 = 0x6FAA_E470;
 
 /// A damage's record: the source, the weapon's type, the flags, the amount,
-/// 1 << the damage's type, the attack's type.
+/// 1 << the damage's type, the part of the amount an ability has added
+/// (`Damage_AddExtra`: a critical strike's, an orb's) and 1 << its type, the
+/// attack's type.
 mod record {
     pub const SOURCE: u32 = 0;
     pub const WEAPON: u32 = 4;
     pub const FLAGS: u32 = 0xC;
     pub const AMOUNT: u32 = 0x10;
     pub const DAMAGE: u32 = 0x14;
+    pub const EXTRA: u32 = 0x18;
+    pub const EXTRA_TYPE: u32 = 0x1C;
     pub const ATTACK: u32 = 0x20;
 }
 /// Its flag of an attack; ours of UnitDamageTarget's, whose damage is no
@@ -156,6 +160,9 @@ mod record {
 /// instruction that sets the flag has both: a bit the game has no use of).
 pub(super) const IS_ATTACK: u32 = 0x100;
 const IS_RANGED: u32 = 1;
+/// The type of the part added by a critical strike and by a blow out of
+/// Wind Walk, the two whose numbers the game shows red: no other has it.
+const CRITICAL: u32 = 1 << 17;
 const BY_SCRIPT: u32 = 0x4000_0000;
 const SCRIPT_ATTACK: u32 = 0x6F3C_889F;
 /// How many attack's, damage's, weapon's types there are. (UnitDamageTarget
@@ -198,6 +205,10 @@ struct Damage {
     types: u32,
     flags: u32,
     before: u32,
+    /// The part an ability added, its type's bit, the part before the armour.
+    extra: u32,
+    extra_type: u32,
+    extra_before: u32,
 }
 
 /// An event being told: its data, its damage's record and the place of its
@@ -212,6 +223,9 @@ struct Now {
 impl Now {
     fn read(&self) -> Damage {
         let r = self.record;
+        // (As the armour's told of it, nothing has been taken off.)
+        let (before, extra_before) =
+            BEFORE.lock().unwrap().iter().rev().find(|b| b.record == r).map_or((rd(self.amount), rd(r + record::EXTRA)), |b| (b.amount, b.extra));
         Damage {
             amount: rd(self.amount),
             attack: rd(r + record::ATTACK),
@@ -220,8 +234,10 @@ impl Now {
             is_attack: rd(r + record::FLAGS) & (IS_ATTACK | BY_SCRIPT) == IS_ATTACK,
             types: rd(r + record::DAMAGE),
             flags: rd(r + record::FLAGS),
-            // (As the armour's told of it, nothing has been taken off.)
-            before: BEFORE.lock().unwrap().iter().rev().find(|b| b.0 == r).map_or(rd(self.amount), |b| b.1),
+            before,
+            extra: rd(r + record::EXTRA),
+            extra_type: rd(r + record::EXTRA_TYPE),
+            extra_before,
         }
     }
 }
@@ -236,15 +252,21 @@ static AFTER: Mutex<Vec<((u32, u32), Damage)>> = Mutex::new(Vec::new());
 /// told of them.
 static SILENT: Mutex<Vec<u32>> = Mutex::new(Vec::new());
 
-/// The damages past `TAKE`'s start: the record, the amount it was given.
-static BEFORE: Mutex<Vec<(u32, u32)>> = Mutex::new(Vec::new());
+/// A damage past `TAKE`'s start: its record, the amount it was given and the
+/// part of it an ability added.
+struct Before {
+    record: u32,
+    amount: u32,
+    extra: u32,
+}
+static BEFORE: Mutex<Vec<Before>> = Mutex::new(Vec::new());
 
 /// One of `BEFORE`, till the damage is done (or an exception caught past it).
 struct Given;
 
 impl Given {
     fn new(record: u32) -> Given {
-        BEFORE.lock().unwrap().push((record, rd(record + record::AMOUNT)));
+        BEFORE.lock().unwrap().push(Before { record, amount: rd(record + record::AMOUNT), extra: rd(record + record::EXTRA) });
         Given
     }
 }
@@ -351,14 +373,15 @@ pub fn save(w: &mut Vec<u8>) {
     let after = AFTER.lock().unwrap();
     saved::u32(w, after.len() as u32);
     for ((a, b), d) in after.iter() {
-        for x in [*a, *b, d.amount, d.attack, d.damage, d.weapon, d.is_attack as u32, d.types, d.flags, d.before] {
+        for x in [*a, *b, d.amount, d.attack, d.damage, d.weapon, d.is_attack as u32, d.types, d.flags, d.before, d.extra, d.extra_type, d.extra_before] {
             saved::u32(w, x);
         }
     }
 }
 
-/// `whole`: with the record's own (since a save's version 16).
-pub fn load(r: &mut jass_vm::vm::saved::Reader, whole: bool) -> Result<(), String> {
+/// `whole`: with the record's own (since a save's version 16), `extra`: with
+/// the part added (since 27).
+pub fn load(r: &mut jass_vm::vm::saved::Reader, whole: bool, extra: bool) -> Result<(), String> {
     forget();
     HEARD.store(r.u32()?, Ordering::Relaxed);
     for i in 0..16 {
@@ -371,6 +394,9 @@ pub fn load(r: &mut jass_vm::vm::saved::Reader, whole: bool) -> Result<(), Strin
         (d.types, d.before) = (1 << (d.damage % 32), d.amount);
         if whole {
             (d.types, d.flags, d.before) = (r.u32()?, r.u32()?, r.u32()?);
+        }
+        if extra {
+            (d.extra, d.extra_type, d.extra_before) = (r.u32()?, r.u32()?, r.u32()?);
         }
         AFTER.lock().unwrap().push((id, d));
     }
@@ -466,7 +492,9 @@ fn taken(c: &mut Call, h: &Hooks) -> u64 {
         if owner != 0 {
             let handicap = HANDICAPS.lock().unwrap()[(rd(owner + PLAYER_NUMBER) & 0xF) as usize];
             if handicap != ONE {
-                wr(amount, (f32::from_bits(rd(amount)) * f32::from_bits(handicap)).to_bits());
+                for at in [amount, record + record::EXTRA] {
+                    wr(at, (f32::from_bits(rd(at)) * f32::from_bits(handicap)).to_bits());
+                }
             }
         }
     }
@@ -646,13 +674,17 @@ fn set_damage(c: &mut Call) -> u64 {
     if f32::from_bits(to).is_finite()
         && let Some((id, n)) = changed(c.cpu)
     {
-        wr(n.amount, to);
-        // What GetEventDamage reads.
-        if matches!(id, DAMAGED | DAMAGING) {
-            wr(n.data + DATA_AMOUNT, to);
-        }
+        set_amount(id, n, to);
     }
     0
+}
+
+fn set_amount(id: u32, n: Now, to: u32) {
+    wr(n.amount, to);
+    // What GetEventDamage reads.
+    if matches!(id, DAMAGED | DAMAGING) {
+        wr(n.data + DATA_AMOUNT, to);
+    }
 }
 
 /// A type of `count` set in the record at `at`: whether it was.
@@ -745,15 +777,80 @@ fn set_before(c: &mut Call) -> u64 {
         return 0;
     }
     match changed(c.cpu) {
-        Some((id, _)) if matches!(id, DAMAGING | PLAYER_DAMAGING) || widget_events::before_damage(id) => return set_damage(c),
+        Some((id, _)) if is_before(id) => return set_damage(c),
         Some((_, n)) => {
-            if let Some(b) = BEFORE.lock().unwrap().iter_mut().rev().find(|b| b.0 == n.record) {
-                b.1 = to;
+            if let Some(b) = BEFORE.lock().unwrap().iter_mut().rev().find(|b| b.record == n.record) {
+                b.amount = to;
             }
         }
         None => {}
     }
     0
+}
+
+/// Whether the event is told before the armour.
+fn is_before(id: u32) -> bool {
+    matches!(id, DAMAGING | PLAYER_DAMAGING) || widget_events::before_damage(id)
+}
+
+// The part of the damage an ability has added: in its amount already, one
+// of it at most (the game drops a second), of a type of its own. What bash
+// does is a damage apart, with no such part.
+
+fn extra(c: &mut Call) -> u64 {
+    damage(c.cpu).map_or(0, |d| d.extra) as u64
+}
+
+fn extra_before(c: &mut Call) -> u64 {
+    damage(c.cpu).map_or(0, |d| d.extra_before) as u64
+}
+
+/// The part another: the damage is so much more or less, as where the game
+/// itself puts it in.
+fn set_extra(c: &mut Call) -> u64 {
+    let to = f32::from_bits(rd(c.arg(0)));
+    if to.is_finite()
+        && let Some((id, n)) = changed(c.cpu)
+    {
+        let at = n.record + record::EXTRA;
+        let amount = f32::from_bits(rd(n.amount)) - f32::from_bits(rd(at)) + to;
+        if amount.is_finite() {
+            wr(at, to.to_bits());
+            set_amount(id, n, amount.to_bits());
+        }
+    }
+    0
+}
+
+/// As `set_before`: the part itself before the armour, after it what's said.
+fn set_extra_before(c: &mut Call) -> u64 {
+    let to = rd(c.arg(0));
+    if !f32::from_bits(to).is_finite() {
+        return 0;
+    }
+    match changed(c.cpu) {
+        Some((id, _)) if is_before(id) => return set_extra(c),
+        Some((_, n)) => {
+            if let Some(b) = BEFORE.lock().unwrap().iter_mut().rev().find(|b| b.record == n.record) {
+                b.extra = to;
+            }
+        }
+        None => {}
+    }
+    0
+}
+
+/// DAMAGE_TYPE_UNKNOWN where nothing's added.
+fn extra_type(c: &mut Call) -> u64 {
+    damage(c.cpu).map_or(0, |d| d.extra_type.trailing_zeros() % 32) as u64
+}
+
+fn set_extra_type(c: &mut Call) -> u64 {
+    set_type(c, DAMAGES, record::EXTRA_TYPE, |t| 1 << t)
+}
+
+fn is_critical(c: &mut Call) -> u64 {
+    damage(c.cpu).is_some_and(|d| d.extra_type == CRITICAL && f32::from_bits(d.extra) > 0.0) as u64
 }
 
 /// The life added, at most to the unit's whole; how much it was. (Reforged
@@ -965,5 +1062,12 @@ pub const NATIVES: &[Native] = &[
     Native { name: "GetEventIsRanged", signature: "()B", handler: is_ranged },
     Native { name: "GetEventPreDamage", signature: "()R", handler: before },
     Native { name: "SetEventPreDamage", signature: "(R)V", handler: set_before },
+    Native { name: "GetEventDamageExtra", signature: "()R", handler: extra },
+    Native { name: "SetEventDamageExtra", signature: "(R)V", handler: set_extra },
+    Native { name: "GetEventPreDamageExtra", signature: "()R", handler: extra_before },
+    Native { name: "SetEventPreDamageExtra", signature: "(R)V", handler: set_extra_before },
+    Native { name: "GetEventDamageTypeExtra", signature: "()Hdamagetype;", handler: extra_type },
+    Native { name: "SetEventDamageTypeExtra", signature: "(Hdamagetype;)B", handler: set_extra_type },
+    Native { name: "GetEventIsCritical", signature: "()B", handler: is_critical },
     Native { name: "BlzUnitHeal", signature: "(Hunit;Hunit;RBB)R", handler: heal },
 ];

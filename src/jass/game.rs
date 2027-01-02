@@ -133,7 +133,7 @@ const TABLES: u32 = 0x6F4C_34D0;
 const THREAD: u32 = 0x6F44_9D10;
 /// Ours after the game's in a save: "WC3J", then the bytes' count.
 const MAGIC: u32 = u32::from_le_bytes(*b"WC3J");
-const VERSION: u32 = 26;
+const VERSION: u32 = 27;
 /// The oldest read: 6 has no screen's transition, 7 no loading screen's
 /// key (players' saves of the releases before them).
 const OLDEST: u32 = 6;
@@ -748,6 +748,9 @@ impl ascript::Host for GameHost<'_> {
                 }
             })
             .collect();
+        if makes_frame(&native.name) {
+            self.called_at(ascript::place());
+        }
         let r = self.call(func, &args);
         let v = match native.returns.as_str() {
             "nothing" => V::Nothing,
@@ -957,7 +960,20 @@ fn run_turn(host: &mut GameHost, mut turns: angelscript::Turns, limit: u32, slee
     r
 }
 
+/// Natives that make a frame: numbered by where they're called at.
+fn makes_frame(name: &str) -> bool {
+    matches!(name, "CreateFrame" | "CreateSimpleFrame" | "CreateFrameByType" | "BlzCreateFrame" | "BlzCreateSimpleFrame" | "BlzCreateFrameByType" | "AddFrameListItem")
+}
+
 impl Host for GameHost<'_> {
+    fn asks_place(&self, vm: &Vm, n: u32) -> bool {
+        makes_frame(&vm.program.natives[n as usize].name)
+    }
+
+    fn called_at(&mut self, place: u32) {
+        crate::game::frames::called_at(place);
+    }
+
     fn line(&mut self, vm: &Vm, t: &jass_vm::vm::Thread) {
         super::debug::line(vm, t);
         if super::times::level() > 1 {
@@ -1597,7 +1613,7 @@ fn restore(cpu: &mut dyn Cpu, version: u32, bytes: &[u8]) -> Result<usize, Strin
         }
         GAMES.with(|g| g.borrow_mut().insert(rd(t + 0x285C), Rc::new(game)));
     }
-    crate::game::frames::load(&mut r, version >= 15, version >= 24)?;
+    crate::game::frames::load(&mut r, version >= 15, version >= 24, version >= 27)?;
     if version >= 7 {
         crate::game::screen::load(&mut r)?;
     } else {
@@ -1608,7 +1624,7 @@ fn restore(cpu: &mut dyn Cpu, version: u32, bytes: &[u8]) -> Result<usize, Strin
     }
     if version >= 9 {
         crate::game::reforged_units::load(cpu, &mut r)?;
-        crate::game::reforged_damage::load(&mut r, version >= 16)?;
+        crate::game::reforged_damage::load(&mut r, version >= 16, version >= 27)?;
         crate::game::reforged_orders::load(&mut r, version >= 24)?;
     } else {
         crate::game::reforged_damage::forget();

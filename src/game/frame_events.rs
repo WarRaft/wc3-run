@@ -1,6 +1,6 @@
 //! The frames' events for a map's script (Reforged's
 //! `BlzTriggerRegisterFrameEvent`, `BlzGetTriggerFrame` ...): a player's
-//! click on a frame, its trigger run in every player's game.
+//! click on a frame, its trigger run.
 //!
 //! - Heard: the game's frames tell theirs to whom asked (CObserver: a
 //!   frame's vtable +0x08, the event, the number it's told by, a listener;
@@ -9,17 +9,24 @@
 //!   thunks. A CSimpleButton has one listener for its click (+0x124) and
 //!   one for the mouse over it (+0x12C): ours put there, the game's own
 //!   told after.
-//! - Sent: as the game's SyncStoredInteger of a value there isn't
-//!   (CNetCommandSyncClearInteger, 0x70: three strings), so in the turns
-//!   of every player's game, replays and all; the original game, with no
-//!   cache of the name, does nothing at it. Nothing sent in a replay.
-//! - Run: as the command comes (+0x53c510, the turn's), each trigger
-//!   registered for the frame (by its number, `frames`) and the event, if
-//!   it's on and its conditions hold; `GetTriggerPlayer` the player.
+//! - **The player's own**: nothing sent, the triggers run at the end of the
+//!   picture (`frame`) in this game alone. The interface is the player's
+//!   side; what follows of it for the game goes to all by the script, its one
+//!   way there (`BlzSendSyncData`): the deed, not every move to it. Reforged
+//!   sends them all. A replay has its viewer's.
+//! - Run: each trigger registered for the frame (by its number, `frames`) and
+//!   the event, if it's on and its conditions hold; `GetTriggerPlayer` the
+//!   player.
 //!
 //! What's registered is the map's, kept by `frames` (its save, its UI made
-//! again): an event of the game's own (a game event nothing fires) is what
-//! the native returns, the trigger's as any.
+//! again). The event the native returns is a number of ours, no handle of the
+//! game's (`triggers::own_number`): registered for one player alone, it shifts
+//! none of all's.
+//!
+//! The commands our natives send (`send_as`) are as the game's
+//! SyncStoredInteger of a value there isn't (CNetCommandSyncClearInteger,
+//! 0x70: three strings), so in the turns of every player's game, replays and
+//! all; the original game, with no cache of the name, does nothing at it.
 
 use crate::cpu::{Call, Cpu, Handler};
 use crate::game::{equipment_panel, frames, reforged_input, reforged_orders};
@@ -46,8 +53,6 @@ const TEXT_ENTER: u32 = 16;
 const CHECK_CHANGED: u32 = 17;
 const RELEASE: u32 = 18;
 const DRAG: u32 = 19;
-/// A drag's told no oftener: each is a command to every player.
-const DRAG_EVERY: std::time::Duration = std::time::Duration::from_millis(50);
 
 /// The game's event for one of ours (None: it has none). Its 0x4009006A
 /// comes with a single click too: the game tells no double click. A release
@@ -99,15 +104,12 @@ const POPUP_MENU: u32 = 0x1EC;
 const MENU_ITEMS: u32 = 0x1F0;
 
 /// The sync command sent (fastcall: a cache's name, a mission's; a key's),
-/// done (fastcall: EDX the command; pops 12); whether a replay plays.
+/// done (fastcall: EDX the command; pops 12).
 const SEND: u32 = 0x6F43_FEF0;
 const DONE: u32 = 0x6F53_C510;
-const IN_REPLAY: u32 = 0x6F53_F160;
 /// The command's player (a byte) and strings.
 const COMMAND_PLAYER: u32 = 0x15;
 const COMMAND_NAMES: [u32; 3] = [0x18, 0x118, 0x218];
-/// Our events' cache name (no map's).
-const OURS: &str = "wc3run\\frame";
 
 /// The game's natives (cdecl).
 const TRIGGER_REGISTER_GAME_EVENT: u32 = 0x6F3D_1960;
@@ -124,10 +126,21 @@ const PLAYER_OF: u32 = 0x6F3B_D4D0;
 /// The script's state (fastcall on the game's, 0x6FAB65F4's), an event
 /// response pushed (thiscall: which, its agent, 0) and popped (which, 1).
 const GAME: u32 = 0x6FAB_65F4;
+/// The number of this machine's player, in the game's.
+const LOCAL_PLAYER: u32 = 0x28;
 const SCRIPT_OF: u32 = 0x6F3A_8060;
 const PUSH_RESPONSE: u32 = 0x6F43_0DB0;
 const POP_RESPONSE: u32 = 0x6F42_DEE0;
 pub const TRIGGER_PLAYER: u32 = 3;
+/// `GetTriggeringTrigger`'s.
+const TRIGGERING: u32 = 2;
+/// How many times a trigger has run (two counts); an action's function run
+/// (thiscall: where its thread is kept, 0 none; 0; its execution, 0 none):
+/// 3 it waits; a thread's end (fastcall).
+const RUNS: u32 = 0x58;
+const ACTION_RUN: u32 = 0x6F44_5800;
+const SLEPT: u32 = 3;
+const THREAD_DESTROY: u32 = 0x6F45_3C50;
 /// `GetTriggerEventId`'s number (not an agent) and its pushing (thiscall:
 /// which, the number).
 pub const TRIGGER_EVENT_ID: u32 = 6;
@@ -142,9 +155,12 @@ struct Registered {
     agent: (u32, u32),
     frame: u32,
     event: u32,
-    /// What the script was given (`never`).
+    /// What the script was given.
     its: u32,
 }
+
+/// The events since the last picture.
+static OWN: Mutex<Vec<Event>> = Mutex::new(Vec::new());
 
 static REGISTERED: Mutex<Vec<Registered>> = Mutex::new(Vec::new());
 
@@ -156,6 +172,9 @@ struct Event {
     value: f32,
     /// The mouse's button (the game's bit; 0: none told).
     button: u32,
+    /// What the mouse was over as a control was dragged, let go (its number,
+    /// 0 none).
+    target: u32,
     text: String,
 }
 
@@ -276,7 +295,7 @@ pub fn quietly(f: impl FnOnce()) {
 }
 
 /// Our listener told (ECX it, the stack the event): what the script has
-/// registered for the frame sent to every player's game.
+/// registered for the frame is told at the picture's end.
 fn told(c: &mut Call) -> u64 {
     if QUIET.load(std::sync::atomic::Ordering::Relaxed) {
         return 0;
@@ -292,6 +311,7 @@ fn told(c: &mut Call) -> u64 {
         SIMPLE_LEAVE => (LEAVE, 0.0, String::new()),
         0x4009_0064 => (CLICK, 0.0, String::new()),
         0x4009_0065 => (UP, 0.0, String::new()),
+        // (The last as the button's let go: told of no other event then.)
         0x4009_0067 => (DRAG, 0.0, String::new()),
         0x4009_0066 => (if rd(ev + 0x10) != 0 { ENTER } else { LEAVE }, 0.0, String::new()),
         0x4009_006B => (WHEEL, rd(ev + 0x2C) as i32 as f32, String::new()),
@@ -313,12 +333,17 @@ fn told(c: &mut Call) -> u64 {
     // (A click's: a control's own event says it, a simple button's ours.)
     let button = match id {
         SIMPLE_CLICK | 0x4009_0064 | 0x4009_0065 => rd(ev + 0x10),
+        0x4009_0067 => rd(ev + 0x14),
         _ => 0,
     };
-    tell(c.cpu, (f, complex), &Event { frame: 0, event, value, button, text: text.clone() });
+    let target = match event {
+        UP | DRAG => super::frame_more::over_now(c.cpu).and_then(|(f, complex)| frames::nearest(c.cpu, f, complex)).unwrap_or(0),
+        _ => 0,
+    };
+    tell(c.cpu, (f, complex), &Event { frame: 0, event, value, button, target, text });
     match event {
         CHECKED | UNCHECKED => tell(c.cpu, (f, complex), &Event { event: CHECK_CHANGED, value: (event == CHECKED) as u32 as f32, ..Event::default() }),
-        UP => tell(c.cpu, (f, complex), &Event { event: RELEASE, button, ..Event::default() }),
+        UP => tell(c.cpu, (f, complex), &Event { event: RELEASE, button, target, ..Event::default() }),
         _ => {}
     }
     if complex {
@@ -336,25 +361,20 @@ fn told(c: &mut Call) -> u64 {
     }
 }
 
-/// An event of a frame's sent for each number of it registered for that.
+/// An event of a frame's kept for each number of it registered for that.
 fn tell(cpu: &mut dyn Cpu, f: (u32, bool), e: &Event) {
     let mut wanted: Vec<u32> = REGISTERED.lock().unwrap().iter().filter(|r| r.event == e.event).map(|r| r.frame).collect();
     wanted.sort();
     wanted.dedup();
     wanted.retain(|&h| frames::frame(cpu, h) == Some(f));
-    if wanted.is_empty() || hook::call_fast(cpu, IN_REPLAY, 0, 0, &[]) != 0 {
-        return;
-    }
-    if e.event == DRAG {
-        static LAST: Mutex<Option<std::time::Instant>> = Mutex::new(None);
-        let mut last = LAST.lock().unwrap();
-        if last.is_some_and(|t| t.elapsed() < DRAG_EVERY) {
-            return;
-        }
-        *last = Some(std::time::Instant::now());
-    }
+    let mut own = OWN.lock().unwrap();
     for h in wanted {
-        send(cpu, &Event { frame: h, ..e.clone() });
+        let e = Event { frame: h, ..e.clone() };
+        // (Of a picture's drags the last; where it's let go is another.)
+        match own.last_mut().filter(|l| e.event == DRAG && (l.frame, l.event, l.button) == (h, DRAG, e.button)) {
+            Some(last) => *last = e,
+            None => own.push(e),
+        }
     }
 }
 
@@ -379,28 +399,6 @@ fn hook_presses(cpu: &mut dyn Cpu) {
     }
 }
 
-/// An event in the command's strings: its numbers, its text (255 bytes at
-/// most, whole characters).
-fn written(e: &Event) -> (String, String) {
-    let mut end = e.text.len().min(255);
-    while !e.text.is_char_boundary(end) {
-        end -= 1;
-    }
-    (format!("{:x} {:x} {:x} {:x}", e.frame, e.event, e.value.to_bits(), e.button), e.text[..end].to_string())
-}
-
-fn read(numbers: &str, text: &str) -> Option<Event> {
-    let mut n = numbers.split(' ').map(|x| u32::from_str_radix(x, 16).ok());
-    let e = Event { frame: n.next()??, event: n.next()??, value: f32::from_bits(n.next()??), button: n.next()??, text: text.to_string() };
-    n.next().is_none().then_some(e)
-}
-
-fn send(cpu: &mut dyn Cpu, e: &Event) {
-    let (numbers, text) = written(e);
-    log::debug!("frames: an event sent: {e:?}");
-    send_as(cpu, OURS, numbers.as_bytes(), text.as_bytes());
-}
-
 /// The command sent to every player's game: a cache's name (whose it is),
 /// its two strings (255 bytes at most).
 pub fn send_as(cpu: &mut dyn Cpu, ours: &str, numbers: &[u8], text: &[u8]) {
@@ -411,7 +409,19 @@ pub fn send_as(cpu: &mut dyn Cpu, ours: &str, numbers: &[u8], text: &[u8]) {
     }
 }
 
-/// The command comes to every player's game: its triggers run.
+/// Each picture's end, the script at rest: the events told.
+pub fn frame(cpu: &mut dyn Cpu) {
+    let all = std::mem::take(&mut *OWN.lock().unwrap());
+    if all.is_empty() || rd(GAME) == 0 || frames::no_ui() || crate::win::host::is_loading() {
+        return;
+    }
+    let me = rd(rd(GAME) + LOCAL_PLAYER) & 0xFFFF;
+    for e in all {
+        fire(cpu, me, e);
+    }
+}
+
+/// An event's triggers run.
 fn fire(cpu: &mut dyn Cpu, player: u32, e: Event) {
     let all: Vec<Registered> = REGISTERED.lock().unwrap().iter().filter(|r| r.frame == e.frame && r.event == e.event).cloned().collect();
     for r in all {
@@ -425,7 +435,7 @@ fn fire(cpu: &mut dyn Cpu, player: u32, e: Event) {
             continue;
         }
         NOW.lock().unwrap().push(e.clone());
-        super::triggers::during(r.its, || run(cpu, player, r.trigger, &[], &[(TRIGGER_EVENT_ID, 0)]));
+        super::triggers::during(r.its, || run_own(cpu, player, r.trigger, &[(TRIGGER_EVENT_ID, 0)]));
         NOW.lock().unwrap().pop();
     }
 }
@@ -447,6 +457,48 @@ pub fn run(cpu: &mut dyn Cpu, player: u32, trigger: u32, responses: &[(u32, u32)
 
 /// `run`, of an event that may be no player's.
 pub fn run_of(cpu: &mut dyn Cpu, trigger: u32, responses: &[(u32, u32)], numbers: &[(u32, u32)]) {
+    told_with(cpu, trigger, responses, numbers, |cpu, _| _ = cpu.call(TRIGGER_EXECUTE, &[trigger]));
+}
+
+/// `run`, of an event the player's own: its actions run as a condition is,
+/// with no execution of the game's made (an agent: its number is in the
+/// turn's checksum, and the other games have none). So no wait in them:
+/// one goes on by a command to all.
+pub fn run_own(cpu: &mut dyn Cpu, player: u32, trigger: u32, numbers: &[(u32, u32)]) {
+    let who = cpu.call(PLAYER, &[player]);
+    let who = hook::call_fast(cpu, PLAYER_OF, who, 0, &[]);
+    let t = hook::call_fast(cpu, TRIGGER_OF, trigger, 0, &[]);
+    if who != 0 && t != 0 {
+        told_with(cpu, trigger, &[(TRIGGER_PLAYER, who), (TRIGGERING, t)], numbers, |cpu, _| act(cpu, t));
+    }
+}
+
+/// A trigger's actions, each by a thread of its own.
+fn act(cpu: &mut dyn Cpu, t: u32) {
+    for at in [RUNS, RUNS + 4] {
+        unsafe { mem::write_u32(t + at, rd(t + at) + 1) };
+    }
+    let all = super::triggers::actions(t);
+    let cells = crate::win::heap::alloc(4);
+    for (action, id) in all {
+        // (One before may have taken it out.)
+        if super::reforged_abilities::agent(cpu, id).is_none() {
+            continue;
+        }
+        unsafe { mem::write_u32(cells, 0) };
+        let ended = hook::call_fast(cpu, ACTION_RUN, action, 0, &[cells, 0, 0]);
+        let thread = rd(cells);
+        if thread != 0 {
+            if ended == SLEPT {
+                log::warn!("frames: a wait in what a frame's, a key's or the mouse's event runs: it ends there (that's the player's own, a wait is all's)");
+            }
+            hook::call_fast(cpu, THREAD_DESTROY, thread, 0, &[]);
+        }
+    }
+    crate::win::heap::free(cells);
+}
+
+fn told_with(cpu: &mut dyn Cpu, trigger: u32, responses: &[(u32, u32)], numbers: &[(u32, u32)], f: impl FnOnce(&mut dyn Cpu, u32)) {
     let script = hook::call_fast(cpu, SCRIPT_OF, rd(GAME), 0, &[]);
     if script == 0 || cpu.call(IS_TRIGGER_ENABLED, &[trigger]) == 0 {
         return;
@@ -459,7 +511,7 @@ pub fn run_of(cpu: &mut dyn Cpu, trigger: u32, responses: &[(u32, u32)], numbers
         hook::call_fast(cpu, PUSH_NUMBER, script, 0, &[which, n]);
     }
     if cpu.call(TRIGGER_EVALUATE, &[trigger]) != 0 {
-        cpu.call(TRIGGER_EXECUTE, &[trigger]);
+        f(cpu, trigger);
     }
     for &(which, _) in numbers {
         hook::call_fast(cpu, POP_RESPONSE, script, 0, &[which, 0]);
@@ -491,11 +543,11 @@ pub fn install(cpu: &mut dyn Cpu) {
             }
             return 0;
         }
-        if whose == reforged_input::INPUT || whose == reforged_input::SYNC || whose == reforged_input::TABLE {
+        if whose == reforged_input::SYNC {
             let player = rd(command + COMMAND_PLAYER) & 0xFF;
             if player < 16 {
                 let (a, b) = unsafe { (mem::read_bytes(numbers), mem::read_bytes(text)) };
-                reforged_input::came(c.cpu, player, &whose, a, b);
+                reforged_input::came(c.cpu, player, a, b);
             }
             return 0;
         }
@@ -506,15 +558,7 @@ pub fn install(cpu: &mut dyn Cpu) {
             }
             return 0;
         }
-        if whose != OURS {
-            return hook::call_fast(c.cpu, o.load(Ordering::Relaxed), ecx, command, &[a, b, d]) as u64;
-        }
-        let player = rd(command + COMMAND_PLAYER) & 0xFF;
-        match read(&cstr(numbers), &cstr(text)) {
-            Some(e) if player < 16 => fire(c.cpu, player, e),
-            _ => log::warn!("frames: an event of player {player} not read"),
-        }
-        0
+        hook::call_fast(c.cpu, o.load(Ordering::Relaxed), ecx, command, &[a, b, d]) as u64
     });
     hook_presses(cpu);
     match hook::switchable(cpu, DONE, 12, handler, true) {
@@ -558,6 +602,7 @@ pub(super) fn gone(events: &[u32]) {
 }
 
 pub fn forget() {
+    OWN.lock().unwrap().clear();
     REGISTERED.lock().unwrap().clear();
     NOW.lock().unwrap().clear();
     STOOD_FOR.lock().unwrap().clear();
@@ -581,6 +626,7 @@ pub fn load(r: &mut jass_vm::vm::saved::Reader, whole: bool) -> Result<(), Strin
         all.push(Registered { trigger: r.u32()?, agent: (r.u32()?, r.u32()?), frame: r.u32()?, event: r.u32()?, its: if whole { r.u32()? } else { 0 } });
     }
     *REGISTERED.lock().unwrap() = all;
+    OWN.lock().unwrap().clear();
     NOW.lock().unwrap().clear();
     STOOD_FOR.lock().unwrap().clear();
     Ok(())
@@ -610,11 +656,16 @@ pub fn register(c: &mut Call) -> u64 {
         None if frames::no_ui() => {}
         None => return 0,
     }
-    let e = never(c.cpu, trigger);
+    let e = super::triggers::own_number();
     if e != 0 {
         REGISTERED.lock().unwrap().push(Registered { trigger, agent, frame, event, its: e });
     }
     e as u64
+}
+
+/// The events registered, by their triggers' agents.
+pub(super) fn owned() -> Vec<((u32, u32), u32)> {
+    REGISTERED.lock().unwrap().iter().map(|r| (r.agent, r.its)).collect()
 }
 
 fn now() -> Option<Event> {
@@ -623,6 +674,12 @@ fn now() -> Option<Event> {
 
 pub fn trigger_frame(_: &mut Call) -> u64 {
     now().map_or(0, |e| e.frame as u64)
+}
+
+/// `GetTriggerFrameTargetFrame`: of a drag, a release what the mouse is over
+/// (the frame the script made or a named one of the game's, that it's in).
+pub fn trigger_target(_: &mut Call) -> u64 {
+    now().map_or(0, |e| e.target as u64)
 }
 
 pub fn trigger_event(_: &mut Call) -> u64 {
@@ -705,7 +762,3 @@ fn clicked(c: &mut Call, button: u32) -> u64 {
     }
     0
 }
-
-#[cfg(test)]
-#[path = "frame_events.test.rs"]
-mod tests;

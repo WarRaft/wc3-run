@@ -1,0 +1,22 @@
+// The part of a damage an ability adds: a critical strike's (src/game/reforged_damage.rs). UjAPI's answers here are the
+// memory beside, its events but EVENT_UNIT_DAMAGED none (docs/ujapi.md); what's lost is the same
+// (MAP=damage-extra tests/maps/reforged.sh).
+
+[project]
+game="/Volumes/TrascendSSD/Warcraft III (Vanilla)/Warcraft III 1.26a Full (EN)"
+
+[map]
+root=../features/map
+root=map
+
+[code]
+sources=src
+
+[build]
+script=as
+out=build/damage-extra.w3x
+
+[build]
+name=ujapi
+script=as
+out=build/damage-extra-ujapi.w3x

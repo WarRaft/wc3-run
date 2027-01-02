@@ -40,7 +40,7 @@ Reforged's natives are by UjAPI's names too (`SAME`, `SAME_AS` in `src/game/jvm.
 | a trigger's events, conditions, actions counted and taken away, the event running; a timer's function | `triggers.rs` | `triggers` | below |
 | units' and abilities' events: 26; `GetTriggerAbilityPreviousLevel` | `unit_events.rs` | `unit-events` | below |
 | the mouse's moves: where in the world and on the screen, how often | `reforged_input.rs` | `mouse-events` | below |
-| hashtables synced | `reforged_input.rs` | `events` | below |
+| whose synced data is (`GetTriggerSyncPlayer`) | `reforged_input.rs` | `events` | [extensions](extensions.md) |
 | a type's lists of abilities (`UNIT_SF_ABILITY_LIST`, `UNIT_SF_HERO_ABILITY_LIST`) | `reforged_unit_fields.rs` | `events` | below |
 | frames: points read, names, styles, backdrops, highlights, lists' items, grids | `frame_more.rs` | `panels` | below |
 | a unit's weapons by index, armour, speed, growth, items, hero's part; `ReviveUnit`; widgets; `IsUnitPlaceableAtById`; time stamps, the fog's and pathing's beats | `unit_stats.rs` | `unit-stats` | below |
@@ -62,6 +62,8 @@ Reforged's natives are by UjAPI's names too (`SAME`, `SAME_AS` in `src/game/jvm.
 | fog modifiers: whom for, what, where; the fog worked out at once | `fog_modifiers.rs` | `fog-modifiers` | below |
 | doodads: made, removed, moved, turned, coloured, their models, textures, animations; round a place | `doodads.rs` | `doodads` | below |
 | a damage's flags, types, the amount before the armour | `reforged_damage.rs` | `unit-stats` | below |
+| the part of a damage an ability adds, whether it's critical | `reforged_damage.rs` | `damage-extra` | below |
+| what a control is dragged onto | `frame_events.rs` | `frame-target` | below |
 
 **Frames.** What's set is kept and put again on the UI a load makes (`Set`, in
 the order it was set); an item, a name are among what the script made
@@ -77,9 +79,12 @@ the order it was set); an item, a name are among what the script made
   (`GetFrameTextAlignmentValue`): 0, 1 the text's, 2, 3 the shadow's, 4 the
   lines after the first; a String's 0, 1 and 2, 3 the same.
 - Events more than Reforged's: `FRAMEEVENT_MOUSE_DOWN`, `_CHECKBOX_CHANGED`,
-  `_CONTROL_RELEASE`, `_CONTROL_DRAG` (20 a second at most: each is a command to
-  every player); `RegisterFrameMouseButton` for the middle and right buttons,
-  `GetTriggerFrameMouseButton`.
+  `_CONTROL_RELEASE`, `_CONTROL_DRAG` (20 a second at most); `RegisterFrameMouseButton` for the middle and right buttons,
+  `GetTriggerFrameMouseButton`. `GetTriggerFrameTargetFrame`, of a drag and a
+  release: what the mouse is over, as the frame the script made that it's in, or
+  the nearest named one of the game's. The
+  last drag is where the button's let go (`GetTriggerFrameMouseButton` tells it,
+  none before), always told: the game tells no release of a dragged control.
 
 **Cameras.** One of the script's, put on any number of frames
 (`SetFrameCamera`); kept in a save, on the UI a load makes too. An angle
@@ -146,15 +151,15 @@ never told.
 trigger: not a timer's, a dialog's, a trackable's (as UjAPI's). `GetTriggerHackId` and the rest are 0:
 nothing here looks for a cheat.
 
+**The events of frames, keys, the mouse are the player's own**: told in their
+game alone, nothing sent; what goes to all the map sends itself
+([extensions.md](extensions.md#what-is-the-players-own)). Whether UjAPI sends
+them isn't known.
+
 **The mouse's moves** are told with the place on the screen at first, the
 world's turned on by its native; with both off none are told. Clicks always say
-both. The delay (ms, 10 at first) is between two moves; a turn has one at most.
-
-**`SyncSavedInteger`** and the rest: what this player's hashtable holds is sent,
-put under the same keys in every player's, and
-`TriggerRegisterPlayerHashtableDataSyncEvent`'s triggers run
-(`GetTriggerEventId`: `EVENT_PLAYER_SYNC_DATA`). A string is cut at 255 bytes; a
-handle is put only where there's one of that number.
+both. The delay (ms, 10 at first) is between two moves; a picture has one at
+most.
 
 ## Where ours isn't UjAPI's
 
@@ -204,6 +209,16 @@ handle is put only where there's one of that number.
   beside); outside a damage's event 0 and no (its: a crash). `GetEventPreDamage`
   is what the armour and the types were given; set in DAMAGING it's the damage,
   later only what's said.
+- **A damage's extra** (`GetEventDamageExtra`) is the part an ability adds to
+  an attack's damage: in the amount already, one at most, with a type of its
+  own (its: the memory beside, under our emulator and by ujapi-test's launcher
+  on Windows no event but `EVENT_UNIT_DAMAGED`; the life lost is the same).
+  Another set, the damage is so much more or less; `...PreDamageExtra` is to it
+  as `GetEventPreDamage` to the amount. `GetEventIsCritical`: there's such a
+  part and its type is `DAMAGE_TYPE_FORCE`, which a critical strike gives it and
+  a blow out of Wind Walk, the two with red numbers, and nothing else (its
+  common.j names `DEMOLITION`). A critical strike's data C, a bash's damage are
+  damages apart, told before the blow's own.
 - **`GetTimeStamp`** is the player's own clock, as its: another for each, only
   to be shown. After a load `GetGameTimeStamp(true)` is when it was loaded.
 - **`CreateIllusion...`**: the facing in degrees, as everywhere (its: radians).
@@ -403,15 +418,13 @@ player until `SyncSelections`.
 
 ## Left
 
-283, 15 of them never to be made (below); by subject: types converted 2,
-variables synced 13,
-triggers and events 8, projectiles 8, frames 6, units 2, abilities 1, the rest
+285, 45 of them never to be made (below); by subject: types converted 2,
+variables synced 13, hashtables synced 10,
+projectiles 8, frames 6, units 2, abilities 1, the rest
 243. By what maps use first:
 `jvm.j` hasn't it, the build names it.
 
-Of events: a damage's critical part (`GetEventDamageExtra`, `GetEventIsCritical`
-...: where the game adds it isn't found yet, UjAPI's never come here to compare),
-`GetTriggerFrameTargetFrame`, agents' 800-804, a widget's track and click,
+Of events: agents' 800-804, a widget's track and click,
 the minimap's ping, frames' 11 and 12.
 
 Of an ability's fields, UjAPI's own beyond the cast point and backswing: `ahky`,
@@ -423,5 +436,10 @@ Not to be made: what reaches the program's memory (`AddressToHandle`,
 synced by their names (`SyncInteger` ... `SyncHandle`, `GetSynced...`,
 `TriggerRegisterPlayerVariableSyncEvent`): a name in a string no compiler checks
 nor a renaming finds, and a global changed from outside the code. `ExecuteFunc`
-is as bad, but the game's own. Instead: `BlzSendSyncData`, a hashtable's
-`SyncSavedInteger`.
+is as bad, but the game's own. Nor a hashtable's values synced
+(`SyncSavedInteger` ... `SyncSavedHandle`, `GetSyncSaved...`,
+`TriggerRegisterPlayerHashtableDataSyncEvent`): a second way from a player to
+the game, and there's one: `BlzSendSyncData`, the map putting what came where it
+wants. Nor the variables read and set by their names (as bad as synced by them):
+`GetJassGlobal...`, `SetJassGlobal...`, `GetJassLocal...`, `SetJassLocal...`
+(20).

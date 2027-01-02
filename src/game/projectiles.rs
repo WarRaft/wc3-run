@@ -215,8 +215,6 @@ const TABLES: u32 = 0x6F3A_F140;
 const TABLE_NUMBER: u32 = 0x24;
 const TABLE_PUT: u32 = 0x6F40_5170;
 const TABLE_GET: u32 = 0x6F40_52A0;
-const TABLE_PUT_TEXT: u32 = 0x6F40_51A0;
-const TABLE_GET_TEXT: u32 = 0x6F40_5270;
 /// All the agents: how many rows, the rows (-2 one in use, the agent).
 const AGENTS: u32 = 0x6FAB_7788;
 /// The game's natives: a location made, its place; a rect's sides.
@@ -1890,29 +1888,6 @@ pub(super) fn loaded(cpu: &mut dyn Cpu, table: u32, parent: u32, child: u32) -> 
     }
     let tables = fast(cpu, TABLES, rd(GAME), &[]);
     fast(cpu, TABLE_GET, tables, &[rd(table + TABLE_NUMBER), parent, child])
-}
-
-/// A string put in a hashtable (its handle), its characters read from one.
-pub(super) fn save_text(cpu: &mut dyn Cpu, table: u32, parent: u32, child: u32, text: &[u8]) {
-    let table = hook::call_fast(cpu, TABLE_OF, table, 0, &[]);
-    if table != 0 {
-        let tables = fast(cpu, TABLES, rd(GAME), &[]);
-        let s = super::frames::guest_cstr(text);
-        fast(cpu, TABLE_PUT_TEXT, tables, &[rd(table + TABLE_NUMBER), parent, child, s]);
-        crate::win::heap::free(s);
-    }
-}
-
-pub(super) fn loaded_text(cpu: &mut dyn Cpu, table: u32, parent: u32, child: u32) -> Vec<u8> {
-    let table = hook::call_fast(cpu, TABLE_OF, table, 0, &[]);
-    if table == 0 {
-        return Vec::new();
-    }
-    let tables = fast(cpu, TABLES, rd(GAME), &[]);
-    match fast(cpu, TABLE_GET_TEXT, tables, &[rd(table + TABLE_NUMBER), parent, child]) {
-        0 => Vec::new(),
-        s => unsafe { mem::read_bytes(s) },
-    }
 }
 
 fn save_handle(c: &mut Call) -> u64 {

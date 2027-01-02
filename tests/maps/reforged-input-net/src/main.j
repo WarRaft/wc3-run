@@ -43,12 +43,21 @@ library ReforgedInputNet initializer Init
     endfunction
 
     private function Key takes nothing returns nothing
-        call Say("key " + I2S(GetHandleId(BlzGetTriggerPlayerKey())) + " " + I2S(BlzGetTriggerPlayerMetaKey()) + By())
+        call BlzSendSyncData("key", I2S(GetHandleId(BlzGetTriggerPlayerKey())) + " " + I2S(BlzGetTriggerPlayerMetaKey()) + " " + I2S(GetHandleId(GetTriggerEventId())))
     endfunction
 
+    // The player's own: the place is sent, the deed done by all.
     private function Mouse takes nothing returns nothing
-        call Say("mouse " + I2S(GetHandleId(BlzGetTriggerPlayerMouseButton())) + " at " + R2S(BlzGetTriggerPlayerMouseX()) + " " + R2S(BlzGetTriggerPlayerMouseY()) + By())
-        call CreateItem('ratc', BlzGetTriggerPlayerMouseX(), BlzGetTriggerPlayerMouseY())
+        call BlzSendSyncData("item", I2S(GetHandleId(BlzGetTriggerPlayerMouseButton())) + " " + R2S(BlzGetTriggerPlayerMouseX()) + " " + R2S(BlzGetTriggerPlayerMouseY()))
+    endfunction
+
+    private function Placed takes string s returns nothing
+        local integer i = 2
+        loop
+            exitwhen SubString(s, i, i + 1) == " "
+            set i = i + 1
+        endloop
+        call CreateItem('ratc', S2R(SubString(s, 2, i)), S2R(SubString(s, i + 1, StringLength(s))))
     endfunction
 
     private function Synced takes nothing returns nothing
@@ -59,6 +68,9 @@ library ReforgedInputNet initializer Init
             endif
             set chunks[p] = chunks[p] + 1
         else
+            if BlzGetTriggerSyncPrefix() == "item" then
+                call Placed(BlzGetTriggerSyncData())
+            endif
             call Say("synced " + BlzGetTriggerSyncPrefix() + "|" + BlzGetTriggerSyncData() + By())
         endif
     endfunction

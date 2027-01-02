@@ -186,9 +186,11 @@ The one list of what jvm gives: types, natives, constants (the frames',
   the same number:
   - an origin frame's is 1 + kind × 256 + index (read back from the number);
   - a named one's a hash of its name and context (the next free on a clash);
-  - one the map made is its own (`Ref::Made`: the name, the context, how
-    many of them were made before): two of one name and context are two
-    frames, as in Reforged. One its definition made in it is found in it
+  - one the map made is its own (`Ref::Made`: the name, the context, the
+    place in the script it's made at with the calls to it, how many were made
+    there before): two of one name and context are two frames, as in
+    Reforged, and one made for one player shifts only those made by the same
+    line, called the same way (a `localframe` shifts none). One its definition made in it is found in it
     (`Ref::In`);
   - else (no name, or the name finds another) its parent's number and the
     place there it was first seen at (a sibling moved or destroyed doesn't
@@ -284,6 +286,39 @@ The one list of what jvm gives: types, natives, constants (the frames',
 - The change is kept among the frames made, in order: a child taken out of a
   frame destroyed after lives after a load too.
 
+### What is the player's own
+
+The interface and the input are the player's side, the play is the game's, and
+there's one way from the first to the second: `BlzSendSyncData`. The map sends
+what it needs, when it needs it.
+
+- **Told in the player's own game only**: the frames' events
+  (`BlzTriggerRegisterFrameEvent`, UjAPI's `TriggerRegisterFrameEvent`), the keys
+  (`EVENT_PLAYER_KEY...`, `BlzTriggerRegisterPlayerKeyEvent`) and the mouse
+  (`EVENT_PLAYER_MOUSE_...`). Reforged sends each to all: a mouse moved would
+  fill the net, and the game doesn't need it, but what came of it. 1.26's own
+  (arrows, the chat, dialogs) are the game's, sent as ever.
+- They're told at the picture's end. A replay has none of the player's; it has
+  what was sent, and its viewer's own.
+- **The deed is sent**: a cast at a point is the handler's
+  `BlzSendSyncData("cast", <x y>)`, and `BlzTriggerRegisterPlayerSyncEvent`'s
+  trigger, run by all, orders it. In the player's own handler nothing of the
+  game's state is changed, no handle made (a unit, a location: so not
+  `BlzGetTriggerPlayerMousePosition`, but `...MouseX`, `...MouseY`), no random
+  number taken. Nor a wait: the handler ends there, with a warning in the log
+  (its actions run as a condition does, with no execution of the game's made:
+  that one has a number in the turn's checksum, and the other games have none).
+- **Registered for one player alone** (`GetLocalPlayer()`) they shift nothing:
+  the event returned is a number of ours, no handle of the game's. The trigger
+  itself is a handle: made for all.
+- **`localframe`** (`extends framehandle`: all its natives take it) is a frame
+  for one player: `CreateLocalFrame`, `CreateLocalSimpleFrame`,
+  `CreateLocalFrameByType`. Its number (0x8000-0xFFFF) and those of what's in it
+  are that game's alone and shift no other's. A usual frame may be made for one
+  player too: see its number above.
+
+Checked by two players: `MAP=local-frames-net tests/maps/frame-events-net.sh`.
+
 ### Events
 
 `BlzTriggerRegisterFrameEvent`, `BlzGetTriggerFrame`,
@@ -291,12 +326,9 @@ The one list of what jvm gives: types, natives, constants (the frames',
 `BlzGetTriggerFrameText`, `BlzFrameClick` (`src/game/frame_events.rs`: how
 they're heard, sent and run).
 
-- **Synced**: an event goes to every player in a turn, as the game's
-  SyncStoredInteger sends a missing value; there the triggers registered run,
-  conditions and all, `GetTriggerPlayer` the player. The original game does
-  nothing at that command. Nothing is sent in a replay, which has it.
-- The text is 255 bytes at most. An event's data is there till the trigger
-  waits (as `GetClickedButton`).
+- [The player's own](#what-is-the-players-own): the triggers registered run in
+  that game, conditions and all, `GetTriggerPlayer` the player.
+- An event's data is there while its trigger runs.
 - Registered till the frame's destroyed; saved.
 - **Null** for a frame that tells no such event: a BACKDROP, a STATUSBAR; a
   DIALOG has only its OK and Cancel, a simple button a click, over and away.
@@ -988,13 +1020,15 @@ safe. What's set is saved.
 
 ### Keys, the mouse, synced data
 
-`src/game/reforged_input.rs`: the window's messages, sent as the frames' events
-are ([Events](#events)): every player at the same turn, a replay too. Checked by
+`src/game/reforged_input.rs`: the window's messages; keys and the mouse are
+[the player's own](#what-is-the-players-own). Synced data goes to every player at
+the same turn, a replay too, as the game's SyncStoredInteger sends a missing
+value (the original game does nothing at that command). Checked by
 `MAP=reforged-input tests/maps/reforged.sh` and, of two players,
 `MAP=reforged-input-net tests/maps/frame-events-net.sh`.
 
-- Sent only if a trigger is registered for that player and that event; of the
-  mouse's moves the last, once a turn, and before a button or key after it.
+- Of the mouse's moves the last is told, once a picture, and before a button or
+  key after it.
 - **Keys**: the meta keys are to be exactly those asked (Shift 1, Ctrl 2, Alt
   4; Cmd is Ctrl; the Windows key never comes). Shift's own press has 1. A held
   key repeats. `OSKEY_LSHIFT` and the like tell the side; an event of any key
@@ -1009,7 +1043,7 @@ are ([Events](#events)): every player at the same turn, a replay too. Checked by
 - **Synced data**: prefix and data 255 bytes each, the rest cut; bytes, so a
   character split between two is whole again when joined. In the order sent.
   Sent but not come yet when a game is saved: not in the save.
-- An event's data stays through waits, and in a save.
+- A synced event's data stays through waits, and in a save.
 - The player's own, never for the game's state: `BlzIsKeyPressed`,
   `...MetaKeyPressed` (all of those asked), `...MouseButtonPressed`,
   `BlzGetMouseScreenPosX`, `Y` (pixels as `BlzGetLocalClientWidth`'s, from the top left),

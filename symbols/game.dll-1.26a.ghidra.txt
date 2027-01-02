@@ -220,10 +220,12 @@ BuffIllusion_Make 0x6f13a670 f
 WandOfIllusion_Do 0x6f13dfd0 f
 Voodoo_Lasts 0x6f1592e0 f
 BuffFreezingBreath_Begin 0x6f15b460 f
+WindWalk_AddDamage 0x6f1637b0 f
 Voodoo_Effect 0x6f18c340 f
 Grid_CellOf 0x6f192620 f
 BuffFreeze_Begin 0x6f199ff0 f
 AbilityChannel_TargetKind 0x6f19f440 f
+CriticalStrike_AddDamage 0x6f1a3590 f
 AbilityChannel_Added 0x6f1ac760 f
 Resurrect_Units 0x6f1b5a60 f
 BuffCripple_Begin 0x6f1b7fd0 f
@@ -254,7 +256,10 @@ Hero_AddAgility 0x6f20a1e0 f
 Hero_AddIntelligence 0x6f20a260 f
 Hero_ByAttributes 0x6f20a350 f
 Unit_MakeAbility 0x6f24cdf0 f
+Damage_Clear 0x6f2556b0 f
 Damage_Init 0x6f2556e0 f
+Damage_AddExtra 0x6f255720 f
+Damage_Lessen 0x6f255790 f
 Damage_Scale 0x6f255800 f
 Words_Room 0x6f25a760 f
 Widget_TargetBits 0x6f25d280 f
@@ -2227,6 +2232,7 @@ JassSleep_HoldEvents 0x6f445050 f
 JassSleep_ReleaseEvents 0x6f445080 f
 JassSleep_PushEvents 0x6f4450b0 f
 JassSleep_PopEvents 0x6f4450f0 f
+TriggerAction_Run 0x6f445800 f
 TriggerExecution_SoundTick 0x6f445870 f
 TriggerEvents_Out 0x6f445d60 f
 Trigger_AddEvent 0x6f446e40 f
@@ -2235,9 +2241,13 @@ TriggerExecution_Run 0x6f447340 f
 TriggerExecution_Wake 0x6f447700 f
 Trigger_ClearEvents 0x6f447940 f
 Trigger_ClearConditions 0x6f447ad0 f
+Trigger_Conditions 0x6f447ba0 f
 Trigger_ClearActions 0x6f447d30 f
 Trigger_Clear 0x6f4480d0 f
+Trigger_Test 0x6f4480f0 f
 Trigger_Start 0x6f4481a0 f
+Trigger_Execute 0x6f4482d0 f
+Trigger_Evaluate 0x6f448320 f
 Trigger_Event 0x6f448360 f
 JassThread_Pop 0x6f449ce0 f
 JassThread_ById 0x6f449d10 f
@@ -2788,6 +2798,7 @@ Fdf_ParseBlockC 0x6f5eff40 f
 Fdf_ParseFrame 0x6f5f0490 f
 FrameNames_Forget 0x6f5fa790 f
 Frame_ByName 0x6f5fa970 f
+Ui_SetMouseFrame 0x6f5faca0 f
 Frame_SetFontObject 0x6f5fad60 f
 Frame_PlaceTooltip 0x6f5fade0 f
 Frame_OnPress 0x6f5fae00 f
@@ -2796,6 +2807,7 @@ Frame_SetFont 0x6f5fb960 f
 Frame_OnMouseOver 0x6f5fba20 f
 Observer_Tell 0x6f5fbaa0 f
 Frame_Render 0x6f5fd650 f
+Ui_FrameAt 0x6f5fda20 f
 Frame_SetAlpha 0x6f5fdec0 f
 Layer_Show 0x6f5fe690 f
 Layer_Hide 0x6f5fe6f0 f
@@ -2851,6 +2863,8 @@ SimpleFrame_Show 0x6f609b50 f
 SimpleFrame_AddRegions 0x6f609c00 f
 SimpleFrame_Construct 0x6f609c70 f
 ScreenFrame_Cursor 0x6f60a6e0 f
+SimpleTop_MouseMoved 0x6f60b410 f
+SimpleTop_MousePressed 0x6f60b500 f
 SimpleTop_Batch 0x6f60c580 f
 SimpleTexture_SetBlend 0x6f60c8d0 f
 FontString_SetText 0x6f60ca10 f

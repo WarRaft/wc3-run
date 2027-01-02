@@ -401,8 +401,8 @@ command line holds (it kills itself).
 
 ## The game's own faults
 
-Not ours, so left as they are: the same on Windows and here, by either
-JASS VM.
+The same on Windows and here, by either JASS VM. What doesn't crash is left as
+it is; what does is to be closed (below).
 
 - A copy of Metamorphosis (a map's ability made of `AEme`) given to a hero by
   `UnitAddAbility` and ordered. `AEme` itself, its duration (`ahdu`) changed
@@ -414,6 +414,19 @@ JASS VM.
     caller 0x6F474CF0. Our host falls by the same read;
   - a game saved while it is turned and loaded: it hadn't turned back 7 s
     after it should have, when the map ended the watch.
+
+## Crashes to close
+
+A map's code must not crash the game (README, Rules). Written down here as
+they're met, closed after Lua (README, Plan). Known of the original's
+own, met by the test maps; each to be seen again first, as some may only leave
+a wrong state:
+
+- `RemoveUnit` of a hero turned by a copy of `AEme` (above).
+- `AHav` removed while the hero grows; `AHer` removed from a hero; `ANeg`
+  given to what isn't a hero; `AIrb` cast directly.
+- A save with a fog modifier whose location is removed.
+- A save with a string of 1024 characters or more.
 
 ## Tried and dropped
 

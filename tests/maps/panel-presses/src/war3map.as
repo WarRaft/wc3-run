@@ -13,7 +13,16 @@ void Write() {
 void Told() {
     frameeventtype e = Jass::GetTriggerFrameEvent();
     string s = Jass::GetFrameName(Jass::GetTriggerFrame()) + ": event " + Jass::GetHandleId(e) + " button " + Jass::GetHandleId(Jass::GetTriggerFrameMouseButton()) + " integer " + Jass::GetTriggerFrameInteger() + (Jass::GetTriggerFrameBoolean() ? " yes" : " no") + " by " + Jass::GetPlayerId(Jass::GetTriggerPlayer());
+    // (The player's own event, in no replay: what it gave is sent.)
+    Jass::BlzSendSyncData("line", s);
+}
+// (By what came, not by the time: a save loaded is later.)
+bool off = false;
+void Came() {
+    string s = Jass::BlzGetTriggerSyncData();
     lines.insertLast(s);
+    if (s.findFirst("TheSIMPLEBUTTON: event 1 button 3") == 0) Off();
+    else if (off && s.findFirst("TheBUTTON: event 1 ") == 0) Jass::TimerStart(Jass::CreateTimer(), 0.5f, false, @Last);
 }
 
 framehandle first;
@@ -35,14 +44,15 @@ void Buttons(framehandle f, bool on) {
     Jass::RegisterFrameMouseButton(f, Jass::MOUSE_BUTTON_TYPE_MIDDLE, on);
     Jass::RegisterFrameMouseButton(f, Jass::MOUSE_BUTTON_TYPE_RIGHT, on);
 }
-void Off() { lines.insertLast("== the left button only"); Buttons(first, false); }
+void Off() { off = true; lines.insertLast("== the left button only"); Buttons(first, false); }
 void Last() { Write(); Jass::EndGame(false); }
 void main() {
+    trigger t = Jass::CreateTrigger();
+    Jass::BlzTriggerRegisterPlayerSyncEvent(t, Jass::Player(0), "line", false);
+    Jass::TriggerAddAction(t, @Came);
     first = Make("BUTTON", 0.2f);
     Buttons(first, true);
     Make("CHECKBOX", 0.4f);
     Buttons(Make("SIMPLEBUTTON", 0.6f), true);
-    Jass::TimerStart(Jass::CreateTimer(), 8.0f, false, @Off);
-    Jass::TimerStart(Jass::CreateTimer(), 11.0f, false, function() { Jass::SaveGame("panel-presses.w3z"); });
-    Jass::TimerStart(Jass::CreateTimer(), 12.0f, false, @Last);
+    Jass::TimerStart(Jass::CreateTimer(), 2.5f, false, function() { Jass::SaveGame("panel-presses.w3z"); });
 }

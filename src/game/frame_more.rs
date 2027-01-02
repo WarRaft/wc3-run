@@ -807,10 +807,28 @@ fn texture_by_name(c: &mut Call) -> u64 {
 
 fn under_cursor(c: &mut Call) -> u64 {
     frames::settle(c.cpu);
+    over().map_or(0, |(f, complex)| handle(c, f, complex))
+}
+
+/// What the mouse is over now: the game looks once a picture (`over`), and a
+/// fast drag is let go before it has. (Its search itself: thiscall, the top
+/// frame; the mouse's last event.)
+const FRAME_AT: u32 = 0x6F5F_DA20;
+const TOP: u32 = 0x6FAC_E66C;
+const MOUSE_EVENT: u32 = 0x6FA9_A434;
+
+pub(super) fn over_now(cpu: &mut dyn Cpu) -> Option<(u32, bool)> {
+    let top = rd(TOP);
+    let f = if top == 0 { 0 } else { hook::call_fast(cpu, FRAME_AT, top, 0, &[MOUSE_EVENT]) };
+    if f != 0 { Some((f, true)) } else { over().filter(|o| !o.1) }
+}
+
+/// The frame the mouse is over.
+pub(super) fn over() -> Option<(u32, bool)> {
     match (rd(OVER), rd(rd(SIMPLE_TOP) + 0x16C)) {
-        (0, 0) => 0,
-        (0, s) => handle(c, s, false),
-        (f, _) => handle(c, f, true),
+        (0, 0) => None,
+        (0, s) => Some((s, false)),
+        (f, _) => Some((f, true)),
     }
 }
 
@@ -1655,6 +1673,7 @@ pub const NATIVES: &[Native] = &[
     Native { name: "RegisterFrameMouseButton", signature: "(Hframehandle;Hmousebuttontype;B)V", handler: mouse_button },
     Native { name: "ClickFrameEx", signature: "(Hframehandle;Hmousebuttontype;)V", handler: super::frame_events::click_by },
     Native { name: "GetTriggerFrameMouseButton", signature: "()Hmousebuttontype;", handler: super::frame_events::trigger_button },
+    Native { name: "GetTriggerFrameTargetFrame", signature: "()Hframehandle;", handler: super::frame_events::trigger_target },
     Native { name: "GetTriggerFrameInteger", signature: "()I", handler: super::frame_events::trigger_integer },
     Native { name: "GetTriggerFrameBoolean", signature: "()B", handler: super::frame_events::trigger_boolean },
     Native { name: "GetTriggerFrameVariableType", signature: "()Hvariabletype;", handler: super::frame_events::trigger_kind },

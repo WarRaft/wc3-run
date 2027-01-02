@@ -4,6 +4,7 @@
 // warraft.org's posts describe it (tools/jvm-site.sh: which differ).
 
 type framehandle extends agent
+type localframe extends framehandle
 type orderhandle extends agent
 type textfilehandle extends agent
 type camerahandle extends agent
@@ -132,6 +133,9 @@ native BlzLoadTOCFile takes string TOCFile returns boolean
 native BlzCreateFrame takes string name, framehandle owner, integer priority, integer createContext returns framehandle
 native BlzCreateSimpleFrame takes string name, framehandle owner, integer createContext returns framehandle
 native BlzCreateFrameByType takes string typeName, string name, framehandle owner, string inherits, integer createContext returns framehandle
+native CreateLocalFrame takes string name, framehandle owner, integer priority, integer createContext returns localframe
+native CreateLocalSimpleFrame takes string name, framehandle owner, integer createContext returns localframe
+native CreateLocalFrameByType takes string typeName, string name, framehandle owner, string inherits, integer createContext returns localframe
 native BlzDestroyFrame takes framehandle frame returns nothing
 native BlzFrameGetParent takes framehandle frame returns framehandle
 native BlzFrameSetParent takes framehandle frame, framehandle parent returns nothing
@@ -1837,6 +1841,7 @@ native GetFrameGridFrameColumn takes framehandle grid, framehandle whichFrame re
 native RegisterFrameMouseButton takes framehandle whichFrame, mousebuttontype whichMouseButton, boolean isAdd returns nothing
 native ClickFrameEx takes framehandle whichFrame, mousebuttontype whichMouseButton returns nothing
 native GetTriggerFrameMouseButton takes nothing returns mousebuttontype
+native GetTriggerFrameTargetFrame takes nothing returns framehandle
 native GetTriggerFrameInteger takes nothing returns integer
 native GetTriggerFrameBoolean takes nothing returns boolean
 native GetTriggerFrameVariableType takes nothing returns variabletype
@@ -1851,6 +1856,13 @@ native GetEventIsAttackEx takes boolean checkActual returns boolean
 native GetEventIsRanged takes nothing returns boolean
 native GetEventPreDamage takes nothing returns real
 native SetEventPreDamage takes real damage returns nothing
+native GetEventDamageExtra takes nothing returns real
+native SetEventDamageExtra takes real damage returns nothing
+native GetEventPreDamageExtra takes nothing returns real
+native SetEventPreDamageExtra takes real damage returns nothing
+native GetEventDamageTypeExtra takes nothing returns damagetype
+native SetEventDamageTypeExtra takes damagetype whichDamageType returns boolean
+native GetEventIsCritical takes nothing returns boolean
 native UnitInventorySetSize takes unit whichUnit, integer size returns nothing
 native GetUnitItemSlots takes unit whichUnit returns integer
 native SetUnitItemSlots takes unit whichUnit, integer itemSlots returns nothing
@@ -2085,19 +2097,9 @@ native UnitCallForHelp takes unit whichUnit, unit attacker, boolean updateNotifi
 native UnitFlashFog takes unit whichUnit, integer playerMask, real minDuration returns nothing
 native UpdateUnitInfoBar takes unit whichUnit returns nothing
 
-// Hashtables synced, whose the data is
+// A value's type, whose the synced data is
 constant native ConvertVariableType takes integer i returns variabletype
-native GetSyncSavedChildKey takes nothing returns integer
-native GetSyncSavedHashtable takes nothing returns hashtable
-native GetSyncSavedParentKey takes nothing returns integer
-native GetSyncSavedVariableType takes nothing returns variabletype
 native GetTriggerSyncPlayer takes nothing returns player
-native SyncSavedBoolean takes hashtable whichHashtable, integer parentKey, integer childKey returns nothing
-native SyncSavedHandle takes hashtable whichHashtable, integer parentKey, integer childKey returns nothing
-native SyncSavedInteger takes hashtable whichHashtable, integer parentKey, integer childKey returns nothing
-native SyncSavedReal takes hashtable whichHashtable, integer parentKey, integer childKey returns nothing
-native SyncSavedString takes hashtable whichHashtable, integer parentKey, integer childKey returns nothing
-native TriggerRegisterPlayerHashtableDataSyncEvent takes trigger whichTrigger, player whichPlayer, hashtable whichHashtable returns event
 
 // UjAPI's: a unit's orders by handles (src/game/order_handles.rs), those
 // abilities answer to (src/game/ability_orders.rs).

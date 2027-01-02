@@ -1,6 +1,6 @@
 // The frames' events in a game of two (tests/maps/frame-events-net.sh):
-// each player clicks their own, both one button; what the triggers are
-// told is the same in both games, and the game's state after it (gold).
+// each player clicks their own, both one button; what they send of it
+// is the same in both games, and the game's state after it (gold).
 type framehandle extends handle
 type originframetype extends handle
 type framepointtype extends handle
@@ -25,8 +25,12 @@ native BlzGetTriggerFrame takes nothing returns framehandle
 native BlzGetTriggerFrameEvent takes nothing returns frameeventtype
 native BlzGetTriggerFrameValue takes nothing returns real
 native BlzGetTriggerFrameText takes nothing returns string
+native BlzGetTriggerSyncPrefix takes nothing returns string
+native BlzGetTriggerSyncData takes nothing returns string
+native BlzSendSyncData takes string prefix, string data returns boolean
 native BlzFrameClick takes framehandle frame returns nothing
 globals
+    constant playerevent EVENT_PLAYER_SYNC_DATA = ConvertPlayerEvent(309)
     constant originframetype ORIGIN_FRAME_GAME_UI = ConvertOriginFrameType(0)
     constant framepointtype FRAMEPOINT_TOPLEFT = ConvertFramePointType(0)
     constant frameeventtype FRAMEEVENT_CONTROL_CLICK = ConvertFrameEventType(1)
@@ -58,13 +62,18 @@ library FrameEventNetTests initializer Init
     endfunction
 
     private function Heard takes nothing returns nothing
+        // (The player's own: what it gave is sent, done by all.)
+        call BlzSendSyncData(BlzFrameGetName(BlzGetTriggerFrame()), I2S(GetHandleId(BlzGetTriggerFrameEvent())) + " by " + I2S(GetPlayerId(GetTriggerPlayer())) + ": " + R2SW(BlzGetTriggerFrameValue(), 1, 3) + " " + BlzGetTriggerFrameText())
+    endfunction
+
+    private function Came takes nothing returns nothing
         local player p = GetTriggerPlayer()
-        local string name = BlzFrameGetName(BlzGetTriggerFrame())
-        call Say(name + " [" + I2S(GetHandleId(BlzGetTriggerFrameEvent())) + " by " + I2S(GetPlayerId(p)) + ": " + R2SW(BlzGetTriggerFrameValue(), 1, 3) + " " + BlzGetTriggerFrameText() + "]")
+        local string name = BlzGetTriggerSyncPrefix()
+        call Say(name + " [" + BlzGetTriggerSyncData() + "]")
         call SetPlayerState(p, PLAYER_STATE_RESOURCE_GOLD, GetPlayerState(p, PLAYER_STATE_RESOURCE_GOLD) + 10)
         // A frame gone by a click: in both games.
         if name == "NetGone" then
-            call BlzDestroyFrame(BlzGetTriggerFrame())
+            call BlzDestroyFrame(BlzGetFrameByName("NetGone", 0))
         endif
         set p = null
     endfunction
@@ -124,6 +133,11 @@ library FrameEventNetTests initializer Init
     endfunction
 
     private function Init takes nothing returns nothing
+        local trigger t = CreateTrigger()
+        call TriggerRegisterPlayerEvent(t, Player(0), EVENT_PLAYER_SYNC_DATA)
+        call TriggerRegisterPlayerEvent(t, Player(1), EVENT_PLAYER_SYNC_DATA)
+        call TriggerAddAction(t, function Came)
+        set t = null
         call BlzLoadTOCFile("UI\\Templates.toc")
         call TimerStart(CreateTimer(), 0.0, false, function Make)
         call TimerStart(CreateTimer(), 2.0, false, function Click)

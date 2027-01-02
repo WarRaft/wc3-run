@@ -189,7 +189,8 @@ source file's `//!` comment has its own details; here is what spans them.
   and `focus 1` (the window to the background, to the front), `close`. Places are
   logical pixels of the client area, or parts of it (`click 0.5 0.25`). A
   press comes 3 frames after the cursor, its release 3 later: a button
-  takes it only once the cursor's over it. A launcher gives steps as the
+  takes it only once the cursor's over it. A `drag x1 y1 x2 y2` moves a frame
+  at a time, as a hand does. A launcher gives steps as the
   game goes by `host::act`.
 - **A fault in guest code** is told by `crash.rs`: the place, the registers,
   the return addresses scanned from the stack (the game keeps no frame

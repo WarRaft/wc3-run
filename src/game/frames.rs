@@ -78,9 +78,12 @@ enum Ref {
     Origin(u32, u32),
     /// The game's own, by its name and context.
     Name(String, u32),
-    /// One the script made: its name and context, how many of them it had
-    /// made before (two of a name are two frames, as in Reforged).
-    Made(String, u32, u32),
+    /// One the script made: its name and context, the place in the script
+    /// it's made at (its calls: `called_at`), how many of them were made
+    /// there before (two of a name are two frames, as in Reforged).
+    Made(String, u32, u32, u32),
+    /// One the script made for its player alone (a `localframe`): which.
+    Local(u32),
     /// One made with it by its definition: its number, the child's name.
     In(u32, String),
     /// A frame neither an origin frame nor found by its name: its
@@ -93,14 +96,30 @@ enum Ref {
 
 /// Frames by number. A number is what the frame is, not when it was
 /// asked for: an origin frame's from its kind and index, a named one's
-/// from its name and context, one's the script made from how many of them it
-/// made before too (the next free one on a clash, which two
+/// from its name and context, one's the script made from where it's made and
+/// how many of them were made there before too (the next free one on a clash, which two
 /// names in one map hardly make): asked for in one player's game alone,
 /// it shifts no other's number.
 static FRAMES: std::sync::Mutex<std::collections::BTreeMap<u32, Ref>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
 
 /// Origin frames' numbers: 1 + kind * 256 + index (kinds under 64).
 const NAMED: u32 = 0x1_0000;
+/// From here to `NAMED` a player's own: a `localframe`'s, and those found
+/// by it. Taken in turn, so no other's is shifted by them.
+const LOCAL: u32 = 0x8000;
+
+fn is_local(h: u32) -> bool {
+    (LOCAL..NAMED).contains(&h)
+}
+
+/// Refs by a local frame are the player's own too.
+fn is_own(r: &Ref) -> bool {
+    match r {
+        Ref::Local(_) => true,
+        Ref::In(of, _) | Ref::Child(of, _) | Ref::Region(of, _) => is_local(*of),
+        _ => false,
+    }
+}
 
 fn number(r: Ref) -> u64 {
     let mut f = FRAMES.lock().unwrap();
@@ -108,6 +127,17 @@ fn number(r: Ref) -> u64 {
     if f.len() as u32 >= 0xF_0000 - 1 {
         log::error!("frames: no numbers left");
         return 0;
+    }
+    if is_own(&r) {
+        if let Some((n, _)) = f.range(LOCAL..NAMED).find(|x| *x.1 == r) {
+            return *n as u64;
+        }
+        let Some(n) = (LOCAL..NAMED).find(|n| !f.contains_key(n)) else {
+            log::error!("frames: no numbers of local frames left");
+            return 0;
+        };
+        f.insert(n, r);
+        return n as u64;
     }
     let hash = |bytes: &mut dyn Iterator<Item = u8>| {
         let mut h: u32 = 0x811C_9DC5;
@@ -119,11 +149,11 @@ fn number(r: Ref) -> u64 {
     let mut n = match &r {
         // Not kept: its number says which.
         Ref::Origin(k, i) if *k < 64 && *i < 256 => return (1 + k * 256 + i) as u64,
-        Ref::Origin(..) => return 0,
+        Ref::Origin(..) | Ref::Local(_) => return 0,
         // FNV-1a of the name, then the context.
         Ref::Name(name, ctx) => hash(&mut name.bytes().chain(ctx.to_le_bytes())),
         // (No name has a 0 byte.)
-        Ref::Made(name, ctx, k) => hash(&mut name.bytes().chain([0]).chain(ctx.to_le_bytes()).chain(k.to_le_bytes())),
+        Ref::Made(name, ctx, place, k) => hash(&mut name.bytes().chain([0]).chain(ctx.to_le_bytes()).chain(place.to_le_bytes()).chain(k.to_le_bytes())),
         Ref::In(made, name) => hash(&mut [0, 0].into_iter().chain(made.to_le_bytes()).chain(name.bytes())),
         // Its parent's number and its place.
         Ref::Region(parent, i) => hash(&mut [0, 1].into_iter().chain(parent.to_le_bytes()).chain(i.to_le_bytes())),
@@ -323,13 +353,20 @@ impl Born {
     }
 }
 
-/// How many of a name and context the script has made.
-static TIMES: std::sync::Mutex<std::collections::BTreeMap<(String, u32), u32>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
+/// Where the script calls the native that makes a frame, before each.
+static PLACE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+pub fn called_at(place: u32) {
+    PLACE.store(place, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// How many of a name and context the script has made at each place.
+static TIMES: std::sync::Mutex<std::collections::BTreeMap<(String, u32, u32), u32>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
 
 /// The number of a frame the script is to make.
-fn next(name: &str, ctx: u32) -> u32 {
-    let k = TIMES.lock().unwrap().get(&(name.to_string(), ctx)).copied().unwrap_or(0);
-    number(Ref::Made(name.into(), ctx, k)) as u32
+fn next(name: &str, ctx: u32, place: u32) -> u32 {
+    let k = TIMES.lock().unwrap().get(&(name.to_string(), ctx, place)).copied().unwrap_or(0);
+    number(Ref::Made(name.into(), ctx, place, k)) as u32
 }
 
 /// The frame the game's tables of names have now.
@@ -393,7 +430,7 @@ fn within(made: u32, name: &str) -> Option<(u32, bool)> {
 /// A framehandle's frame now.
 pub fn frame(cpu: &mut dyn Cpu, h: u32) -> Option<(u32, bool)> {
     // An origin frame's number says which (a save's too, the table empty).
-    let r = if (1..NAMED).contains(&h) { Ref::Origin((h - 1) / 256, (h - 1) % 256) } else { FRAMES.lock().unwrap().get(&h)?.clone() };
+    let r = if (1..LOCAL).contains(&h) { Ref::Origin((h - 1) / 256, (h - 1) % 256) } else { FRAMES.lock().unwrap().get(&h)?.clone() };
     if let (Ref::Name(..) | Ref::In(..), Some(&f)) = (&r, BORN.lock().unwrap().renamed.get(&h)) {
         return Some(f);
     }
@@ -403,7 +440,7 @@ pub fn frame(cpu: &mut dyn Cpu, h: u32) -> Option<(u32, bool)> {
             origin(k, i)
         }
         Ref::Name(n, ctx) => by_name(cpu, &n, ctx),
-        Ref::Made(..) => BORN.lock().unwrap().made.get(&h).map(|m| m.1[0]).filter(|f| f.0 != 0),
+        Ref::Made(..) | Ref::Local(_) => BORN.lock().unwrap().made.get(&h).map(|m| m.1[0]).filter(|f| f.0 != 0),
         Ref::In(made, n) => within(made, &n),
         Ref::Region(parent, i) => {
             let (p, _) = frame(cpu, parent)?;
@@ -463,7 +500,13 @@ fn placed(v: &mut Vec<u32>, p: u32, complex: bool) {
         }
     }
     for c in now {
-        if !v.contains(&c) {
+        // (A frame the script made has a number by itself, maybe in one
+        // player's game alone: no place.)
+        let born = {
+            let b = BORN.lock().unwrap();
+            b.whose.get(&c).and_then(|n| b.made.get(n)).is_some_and(|m| m.1[0].0 == c)
+        };
+        if !born && !v.contains(&c) {
             v.push(c);
         }
     }
@@ -1217,11 +1260,16 @@ pub fn save(w: &mut Vec<u8>) {
                 saved::u32(w, parent);
                 saved::u32(w, i);
             }
-            Ref::Made(name, ctx, k) => {
+            Ref::Made(name, ctx, place, k) => {
                 saved::u32(w, 2);
                 saved::bytes(w, name.as_bytes());
                 saved::u32(w, ctx);
+                saved::u32(w, place);
                 saved::u32(w, k);
+            }
+            Ref::Local(n) => {
+                saved::u32(w, 5);
+                saved::u32(w, n);
             }
             Ref::In(made, name) => {
                 saved::u32(w, 3);
@@ -1365,7 +1413,7 @@ pub fn save(w: &mut Vec<u8>) {
 
 /// The frames of a save: put on the game's UI as the script next runs.
 /// (`more`: with what `frame_more` sets, from the save's version 15 on.)
-pub fn load(r: &mut jass_vm::vm::saved::Reader, more: bool, whole_events: bool) -> Result<(), String> {
+pub fn load(r: &mut jass_vm::vm::saved::Reader, more: bool, whole_events: bool, places: bool) -> Result<(), String> {
     let mut names = std::collections::BTreeMap::new();
     for _ in 0..r.u32()? {
         let n = r.u32()?;
@@ -1375,9 +1423,10 @@ pub fn load(r: &mut jass_vm::vm::saved::Reader, more: bool, whole_events: bool) 
                 Ref::Name(name, r.u32()?)
             }
             1 => Ref::Child(r.u32()?, r.u32()?),
-            2 => Ref::Made(String::from_utf8_lossy(r.bytes()?).into_owned(), r.u32()?, r.u32()?),
+            2 => Ref::Made(String::from_utf8_lossy(r.bytes()?).into_owned(), r.u32()?, if places { r.u32()? } else { 0 }, r.u32()?),
             3 => Ref::In(r.u32()?, String::from_utf8_lossy(r.bytes()?).into_owned()),
             4 => Ref::Region(r.u32()?, r.u32()?),
+            5 => Ref::Local(r.u32()?),
             k => return Err(format!("frames: a frame found by a way of number {k}")),
         };
         names.insert(n, f);
@@ -1465,8 +1514,8 @@ pub fn load(r: &mut jass_vm::vm::saved::Reader, more: bool, whole_events: bool) 
     MADE_ON.store(0, std::sync::atomic::Ordering::Relaxed);
     let mut times = std::collections::BTreeMap::new();
     for r in names.values() {
-        if let Ref::Made(name, ctx, k) = r {
-            let n = times.entry((name.clone(), *ctx)).or_insert(0);
+        if let Ref::Made(name, ctx, place, k) = r {
+            let n = times.entry((name.clone(), *ctx, *place)).or_insert(0);
             *n = (k + 1).max(*n);
         }
     }
@@ -1535,7 +1584,7 @@ pub(super) fn get_frame_by_name(c: &mut Call) -> u64 {
     // A String or Texture: the last made's.
     let found = {
         let all = crate::game::inspector::regions_named(&name);
-        let of = |n: &u32| matches!(FRAMES.lock().unwrap().get(n), Some(Ref::Made(_, at, _)) if *at == ctx);
+        let of = |n: &u32| matches!(FRAMES.lock().unwrap().get(n), Some(Ref::Made(_, at, ..)) if *at == ctx);
         let born = BORN.lock().unwrap();
         all.iter().filter_map(|(_, f, _)| born.whose.get(f)).filter(|n| of(n)).max_by_key(|n| born.made.get(n).map(|m| m.0)).copied()
     };
@@ -1648,6 +1697,25 @@ pub(super) fn handle_of(cpu: &mut dyn Cpu, p: u32, complex: bool) -> u64 {
     canon(cpu, p, complex).map_or(0, number)
 }
 
+/// What a frame is for the script: the frame it made that it's in, an origin
+/// frame, or the nearest named one of the game's (its number).
+pub(super) fn nearest(cpu: &mut dyn Cpu, mut p: u32, complex: bool) -> Option<u32> {
+    for _ in 0..64 {
+        if p == 0 {
+            break;
+        }
+        let made = BORN.lock().unwrap().whose.get(&p).copied();
+        if made.is_some() {
+            return made;
+        }
+        if let Some(r @ (Ref::Origin(..) | Ref::Name(..))) = canon(cpu, p, complex) {
+            return Some(number(r) as u32);
+        }
+        p = parent_of(p, complex);
+    }
+    None
+}
+
 /// The model the script gave a frame.
 pub(super) fn model_of(h: u32) -> Option<String> {
     STATES.lock().unwrap().get(&h)?.model.as_ref().map(|m| m.0.clone())
@@ -1669,11 +1737,12 @@ pub(super) fn item_made(cpu: &mut dyn Cpu, list: u32, text: String, inside: u32)
         return if made(cpu, Made::Item { number: 0, list, text, inside }) { inside as u64 } else { 0 };
     }
     let name = format!("wc3run:item:{list}");
-    let number = next(&name, 0);
+    let place = PLACE.swap(0, std::sync::atomic::Ordering::Relaxed);
+    let number = next(&name, 0, place);
     if list == 0 || number == 0 || !made(cpu, Made::Item { number, list, text, inside }) {
         return 0;
     }
-    *TIMES.lock().unwrap().entry((name, 0)).or_insert(0) += 1;
+    *TIMES.lock().unwrap().entry((name, 0, place)).or_insert(0) += 1;
     number as u64
 }
 
@@ -2204,36 +2273,52 @@ fn load_toc(c: &mut Call) -> u64 {
 /// A frame made: a number of its own (`BlzGetFrameByName` gives the last
 /// made of a name, the same number).
 fn born(c: &mut Call, name: String, ctx: u32, m: impl FnOnce(u32, String) -> Made) -> u64 {
-    let n = next(&name, ctx);
+    let place = PLACE.swap(0, std::sync::atomic::Ordering::Relaxed);
+    let n = next(&name, ctx, place);
     if n == 0 || !made(c.cpu, m(n, name.clone())) {
         return 0;
     }
-    *TIMES.lock().unwrap().entry((name, ctx)).or_insert(0) += 1;
+    *TIMES.lock().unwrap().entry((name, ctx, place)).or_insert(0) += 1;
     n as u64
 }
 
-fn create(c: &mut Call, simple: bool) -> u64 {
+/// The same, a `localframe`.
+fn born_local(c: &mut Call, name: String, m: impl FnOnce(u32, String) -> Made) -> u64 {
+    let last = FRAMES.lock().unwrap().values().filter_map(|r| if let Ref::Local(n) = r { Some(*n) } else { None }).max();
+    let n = number(Ref::Local(last.map_or(0, |n| n + 1))) as u32;
+    if n == 0 || !made(c.cpu, m(n, name)) {
+        return 0;
+    }
+    n as u64
+}
+
+fn create(c: &mut Call, simple: bool, local: bool) -> u64 {
     let id = c.arg(0);
     let name = text(c.cpu, id);
     let (owner, priority, ctx) = if simple { (c.arg(1), 0, c.arg(2)) } else { (c.arg(1), c.arg(2), c.arg(3)) };
-    born(c, name, ctx, |number, name| Made::Frame { number, name, owner, priority, ctx, simple, by_type: None })
+    let m = |number, name| Made::Frame { number, name, owner, priority, ctx, simple, by_type: None };
+    if local {
+        return born_local(c, name, m);
+    }
+    born(c, name, ctx, m)
 }
 
 fn create_frame(c: &mut Call) -> u64 {
-    create(c, false)
+    create(c, false, false)
 }
 
 fn create_simple_frame(c: &mut Call) -> u64 {
-    create(c, true)
+    create(c, true, false)
 }
 
 /// `BlzCreateFrameByType`: a frame of a type (a simple one too), named,
 /// inheriting a definition's ("" none; its children not: as FDF's
 /// INHERITS without WITHCHILDREN).
-fn create_frame_by_type(c: &mut Call) -> u64 {
+fn create_frame_by_type(c: &mut Call, local: bool) -> u64 {
     let [kind, name, owner, inherits, ctx, ..] = c.args();
     let (kind, name, inherits) = (text(c.cpu, kind), text(c.cpu, name), text(c.cpu, inherits));
-    born(c, name, ctx, |number, name| Made::Frame { number, name, owner, priority: 0, ctx, simple: false, by_type: Some((kind, inherits)) })
+    let m = |number, name| Made::Frame { number, name, owner, priority: 0, ctx, simple: false, by_type: Some((kind, inherits)) };
+    if local { born_local(c, name, m) } else { born(c, name, ctx, m) }
 }
 
 fn destroy_frame(c: &mut Call) -> u64 {
@@ -2440,7 +2525,10 @@ pub const NATIVES: &[Native] = &[
     Native { name: "BlzLoadTOCFile", signature: "(S)B", handler: load_toc },
     Native { name: "BlzCreateFrame", signature: "(SHframehandle;II)Hframehandle;", handler: create_frame },
     Native { name: "BlzCreateSimpleFrame", signature: "(SHframehandle;I)Hframehandle;", handler: create_simple_frame },
-    Native { name: "BlzCreateFrameByType", signature: "(SSHframehandle;SI)Hframehandle;", handler: create_frame_by_type },
+    Native { name: "BlzCreateFrameByType", signature: "(SSHframehandle;SI)Hframehandle;", handler: |c| create_frame_by_type(c, false) },
+    Native { name: "CreateLocalFrame", signature: "(SHframehandle;II)Hlocalframe;", handler: |c| create(c, false, true) },
+    Native { name: "CreateLocalSimpleFrame", signature: "(SHframehandle;I)Hlocalframe;", handler: |c| create(c, true, true) },
+    Native { name: "CreateLocalFrameByType", signature: "(SSHframehandle;SI)Hlocalframe;", handler: |c| create_frame_by_type(c, true) },
     Native { name: "BlzDestroyFrame", signature: "(Hframehandle;)V", handler: destroy_frame },
     Native { name: "BlzFrameGetParent", signature: "(Hframehandle;)Hframehandle;", handler: get_parent },
     Native { name: "BlzFrameSetParent", signature: "(Hframehandle;Hframehandle;)V", handler: set_parent },

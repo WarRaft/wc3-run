@@ -63,36 +63,18 @@ library ReforgedInput initializer Init requires ReforgedLines, ReforgedOwn
     endfunction
 
     private function Key takes nothing returns nothing
-        call Say(Name(GetTriggeringTrigger()), Keyed())
+        call BlzSendSyncData("own:" + Name(GetTriggeringTrigger()), Keyed())
         call ReforgedOwn_Key(BlzGetTriggerPlayerKey())
     endfunction
 
-    private function KeyAndWait takes nothing returns nothing
-        call TriggerSleepAction(0.3)
-        call SayLast(Name(GetTriggeringTrigger()) + ", after a wait", Keyed())
-    endfunction
-
     private function Moused takes nothing returns string
-        local location l = BlzGetTriggerPlayerMousePosition()
-        local string s = Who() + ", button " + I2S(GetHandleId(BlzGetTriggerPlayerMouseButton())) + ", at " + Near(BlzGetTriggerPlayerMouseX()) + " " + Near(BlzGetTriggerPlayerMouseY())
-        if l == null then
-            set s = s + ", no place"
-        elseif GetLocationX(l) != BlzGetTriggerPlayerMouseX() or GetLocationY(l) != BlzGetTriggerPlayerMouseY() then
-            set s = s + ", another place " + Near(GetLocationX(l)) + " " + Near(GetLocationY(l))
-        endif
-        call RemoveLocation(l)
-        set l = null
-        return s
+        // (Not its location: a handle, made here alone.)
+        return Who() + ", button " + I2S(GetHandleId(BlzGetTriggerPlayerMouseButton())) + ", at " + Near(BlzGetTriggerPlayerMouseX()) + " " + Near(BlzGetTriggerPlayerMouseY())
     endfunction
 
     private function Mouse takes nothing returns nothing
-        call Say(Name(GetTriggeringTrigger()), Moused())
+        call BlzSendSyncData("own:" + Name(GetTriggeringTrigger()), Moused())
         call ReforgedOwn_Mouse(BlzGetTriggerPlayerMouseButton())
-    endfunction
-
-    private function MouseAndWait takes nothing returns nothing
-        call TriggerSleepAction(0.3)
-        call SayLast(Name(GetTriggeringTrigger()) + ", after a wait", Moused())
     endfunction
 
     private function Move takes nothing returns nothing
@@ -100,13 +82,22 @@ library ReforgedInput initializer Init requires ReforgedLines, ReforgedOwn
         set x = BlzGetTriggerPlayerMouseX()
         set y = BlzGetTriggerPlayerMouseY()
         if moves == 1 then
-            call Say("the first move", Who())
+            call BlzSendSyncData("own:the first move", Who())
         endif
     endfunction
 
     private function Moves takes nothing returns nothing
-        call Say("moves", B(moves > 0) + ", the last at " + Near(x) + " " + Near(y))
+        call BlzSendSyncData("own:moves", B(moves > 0) + ", the last at " + Near(x) + " " + Near(y))
         call ReforgedOwn_Moves(moves)
+    endfunction
+
+    // The keys' and the mouse's events are the player's own, in no replay: what they gave is
+    // sent, and the lines are of what came.
+    private function Came takes nothing returns nothing
+        local string p = BlzGetTriggerSyncPrefix()
+        if SubString(p, 0, 4) == "own:" then
+            call Say(SubString(p, 4, StringLength(p)), BlzGetTriggerSyncData())
+        endif
     endfunction
 
     private function Synced takes nothing returns string
@@ -115,7 +106,7 @@ library ReforgedInput initializer Init requires ReforgedLines, ReforgedOwn
 
     // (Of any prefix: the chunks' and the long ones have triggers of theirs.)
     private function SyncAny takes nothing returns nothing
-        if BlzGetTriggerSyncPrefix() != "chunk" and BlzGetTriggerSyncPrefix() != "long" and BlzGetTriggerSyncPrefix() != "half" then
+        if SubString(BlzGetTriggerSyncPrefix(), 0, 4) != "own:" and BlzGetTriggerSyncPrefix() != "chunk" and BlzGetTriggerSyncPrefix() != "long" and BlzGetTriggerSyncPrefix() != "half" then
             call Say(Name(GetTriggeringTrigger()), Synced())
         endif
     endfunction
@@ -263,7 +254,7 @@ library ReforgedInput initializer Init requires ReforgedLines, ReforgedOwn
         call DestroyTrigger(of[registered - 1])
         set t = New("another player's", function Key)
         call BlzTriggerRegisterPlayerKeyEvent(t, Player(1), OSKEY_W, 0, true)
-        set t = New("Q and wait", function KeyAndWait)
+        set t = New("Q down and up", function Key)
         call BlzTriggerRegisterPlayerKeyEvent(t, Player(0), OSKEY_Q, 0, true)
         call BlzTriggerRegisterPlayerKeyEvent(t, Player(0), OSKEY_Q, 0, false)
         call On("any key", EVENT_PLAYER_KEY, function Key)
@@ -271,7 +262,6 @@ library ReforgedInput initializer Init requires ReforgedLines, ReforgedOwn
         call On("any key up", EVENT_PLAYER_KEY_UP, function Key)
         call On("mouse down", EVENT_PLAYER_MOUSE_DOWN, function Mouse)
         call On("mouse up", EVENT_PLAYER_MOUSE_UP, function Mouse)
-        call On("mouse up and wait", EVENT_PLAYER_MOUSE_UP, function MouseAndWait)
         call On("mouse move", EVENT_PLAYER_MOUSE_MOVE, function Move)
         call OnSync("sync one", "one", function Sync)
         call OnSync("sync two", "two", function Sync)
@@ -284,6 +274,7 @@ library ReforgedInput initializer Init requires ReforgedLines, ReforgedOwn
         set t = New("sync of another player", function Sync)
         call BlzTriggerRegisterPlayerSyncEvent(t, Player(1), "one", false)
         call On("sync any", EVENT_PLAYER_SYNC_DATA, function SyncAny)
+        call On("the own ones", EVENT_PLAYER_SYNC_DATA, function Came)
         set t = null
     endfunction
 

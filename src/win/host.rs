@@ -1102,6 +1102,10 @@ fn script(frame: u64) {
     static UPS: Mutex<Vec<(u64, u32, Msg)>> = Mutex::new(Vec::new());
     UPS.lock().unwrap().retain(|(f, _, m)| {
         if *f <= frame {
+            if m.msg == 0x200 {
+                CURSOR.0.store(m.lparam as i16 as i32, Ordering::Relaxed);
+                CURSOR.1.store((m.lparam >> 16) as i16 as i32, Ordering::Relaxed);
+            }
             window::post(*m, None);
             false
         } else {
@@ -1162,11 +1166,14 @@ fn script(frame: u64) {
             }
             Some("drag") => {
                 mv(n(1), n(2), 0);
-                window::post(Msg { hwnd, msg: 0x201, wparam: 1, lparam: at(n(1), n(2)) }, None);
+                // A frame each, as a hand's.
+                let mut ups = UPS.lock().unwrap();
+                let mut later = |k: i32, msg: u32, wparam: u32, lparam: u32| ups.push((frame + k as u64, hwnd, Msg { hwnd, msg, wparam, lparam }));
+                later(3, 0x201, 1, at(n(1), n(2)));
                 for k in 1..=8 {
-                    mv(n(1) + (n(3) - n(1)) * k / 8, n(2) + (n(4) - n(2)) * k / 8, 1);
+                    later(4 + k, 0x200, 1, at(n(1) + (n(3) - n(1)) * k / 8, n(2) + (n(4) - n(2)) * k / 8));
                 }
-                window::post(Msg { hwnd, msg: 0x202, wparam: 0, lparam: at(n(3), n(4)) }, None);
+                later(15, 0x202, 0, at(n(3), n(4)));
             }
             Some("wheel") => {
                 mv(n(1), n(2), 0);

@@ -60,6 +60,11 @@ in its own window (macOS) or as a process.
   faithful replacement changes nothing a game can see and is proved (bytes matched, Rust checked against the matched source,
   its contract, the game's tests); an extension is a feature a map asks
   for.
+- **No map's code can crash the game** (JASS, AngelScript; 1.26a's natives,
+  Reforged's, UjAPI's; saves and loads too). The original's quirks are kept
+  only while they don't crash it: where it would fall, the call does nothing
+  (or gives 0) and the log says why. Such a crash is ours to close even if the
+  original falls the same ([those known](docs/game-dll.md#crashes-to-close)).
 - **The emulator everywhere,** the same choices on every OS; native 32-bit
   (`compat32`) only as a test reference.
 - **Claims about the game are checked in the game** (test maps, Windows
@@ -114,7 +119,7 @@ half idle ([performance](docs/performance.md)), so in order:
 - **Reforged's API**: its 552 natives over 1.26a's, UjAPI's coverage (384) passed; 177
   are here. The comparison (`tools/api.py`), the order and what's to be decided:
   [reforged-api](docs/reforged-api.md#the-plan).
-- **UjAPI's own natives**: 2125 of 2408; the author's AnimeCharacterFight runs
+- **UjAPI's own natives**: 2123 of 2408; the author's AnimeCharacterFight runs
   without UjAPI ([ujapi](docs/ujapi.md#left)).
 - **A map's say in the drawing** as natives (`MapGraphics`), and what of the
   frames and transitions isn't checked in the game or on Windows and Linux
@@ -123,6 +128,12 @@ half idle ([performance](docs/performance.md)), so in order:
   tried.
 - A mod's DLLs with our replacements back one at a time
   ([host](docs/host.md#left)).
+
+**The order the user set (2027-01-02):** the natives all over (Reforged's,
+UjAPI's), a release, Lua, and only then the crashes a map can cause closed
+([those known](docs/game-dll.md#crashes-to-close)) and looked for: every native
+called with wrong, gone and extreme arguments. Till then a crash met goes on
+that list.
 
 **Later:** our own script language on jass-vm; what a map uploaded to the site
 may do (no memory hacks: a sandbox's escape closes the game with a clear

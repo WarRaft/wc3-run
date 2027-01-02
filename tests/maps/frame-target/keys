@@ -1,0 +1,8 @@
+# The mouse (WC3RUN_SCRIPT, a step a line), by the time since the map's seen.
+# One dragged onto Two, onto the ground, onto the orders' buttons; Two
+# clicked (let go over itself).
++3000ms:move 0.1875 0.2
++3200ms:drag 0.1875 0.2 0.5625 0.2
++4200ms:drag 0.1875 0.2 0.5 0.45
++5200ms:drag 0.1875 0.2 0.79 0.82
++6200ms:click 0.5625 0.2

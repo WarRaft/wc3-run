@@ -1769,6 +1769,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F1637B0",
+      "name": "WindWalk_AddDamage",
+      "conv": "thiscall",
+      "about": "(the blow out of Wind Walk; the record at the second) Damage_AddExtra by +0xE8, of type 1 << 17, as a critical strike's.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F18C340",
       "name": "Voodoo_Effect",
       "conv": "fastcall",
@@ -1797,6 +1805,14 @@
       "name": "AbilityChannel_TargetKind",
       "conv": "fastcall",
       "about": "What ANcl is cast at, by DataB and DataC.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F1A3590",
+      "name": "CriticalStrike_AddDamage",
+      "conv": "thiscall",
+      "about": "(this: a CAbilityCriticalStrike; its unit's blow's record at the second) Damage_AddExtra by data B (times), of type 1 << 17; the flag 0x400 (never misses) by data E.",
       "status": "replaced",
       "source": "manual"
     },
@@ -2039,10 +2055,34 @@
       "source": "manual"
     },
     {
+      "at": "0x6F2556B0",
+      "name": "Damage_Clear",
+      "conv": "fastcall",
+      "about": "A damage's record made empty.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F2556E0",
       "name": "Damage_Init",
       "conv": "thiscall",
       "about": "(the amount's place, 1 << the damage's type, the source, the flags, the weapon's type; pops 20) a damage's record (Unit_TakeDamage) made.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F255720",
+      "name": "Damage_AddExtra",
+      "conv": "thiscall",
+      "about": "(the part's place, 1 << its type; pops 8) a part added to a damage's record: +0x18 how much (in the amount +0x10 too), +0x1C its type. One at most: 0 if there's one already. src/game/reforged_damage.rs.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F255790",
+      "name": "Damage_Lessen",
+      "conv": "thiscall",
+      "about": "(how much's place, what's left if that's all; pops 8) the amount less, the part added no more than it.",
       "status": "replaced",
       "source": "manual"
     },
@@ -16475,6 +16515,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F445800",
+      "name": "TriggerAction_Run",
+      "conv": "thiscall",
+      "about": "(where its thread is kept, 0 none; a flag; its execution, 0 none): an action's function run; 3 it waits.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F445870",
       "name": "TriggerExecution_SoundTick",
       "conv": "fastcall",
@@ -16539,6 +16587,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F447BA0",
+      "name": "Trigger_Conditions",
+      "conv": "fastcall",
+      "about": "(ECX: the trigger): its conditions run, whether all are true.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F447D30",
       "name": "Trigger_ClearActions",
       "conv": "thiscall",
@@ -16555,10 +16611,31 @@
       "source": "manual"
     },
     {
+      "at": "0x6F4480F0",
+      "name": "Trigger_Test",
+      "about": "Its conditions, with no execution made.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F4481A0",
       "name": "Trigger_Start",
       "conv": "thiscall",
       "about": "An execution (CTriggerExecution) made and run: +0x60 of the trigger how many run or wait, less one as each tells its end (0x80274, Trigger_Event).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4482D0",
+      "name": "Trigger_Execute",
+      "about": "TriggerExecute's: the trigger pushed as response 2, its two counts (+0x58, +0x5C), Trigger_Start, which makes an execution: an agent, in the turn's checksum.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F448320",
+      "name": "Trigger_Evaluate",
+      "about": "TriggerEvaluate's: the trigger pushed as response 2, Trigger_Test.",
       "status": "replaced",
       "source": "manual"
     },
@@ -20858,6 +20935,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F5FACA0",
+      "name": "Ui_SetMouseFrame",
+      "conv": "fastcall",
+      "about": "(a CFrame, 0 none) what the mouse is over (0x6FACE670): the one before told it's left (+0x8C), this one that it's entered (+0x88).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F5FAD60",
       "name": "Frame_SetFontObject",
       "conv": "thiscall",
@@ -20918,6 +21003,14 @@
       "name": "Frame_Render",
       "about": "(EDI the frame) a CFrame drawn by its vtable's +0x2C, +0x30, +0x34, its models flushed before its children.",
       "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F5FDA20",
+      "name": "Ui_FrameAt",
+      "conv": "thiscall",
+      "about": "(the top frame; the mouse's event): the frame the mouse is over, 0 none.",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -21354,6 +21447,22 @@
       "name": "ScreenFrame_Cursor",
       "conv": "thiscall",
       "about": "CScreenFrame's cursor (+0x16C), made when first asked.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F60B410",
+      "name": "SimpleTop_MouseMoved",
+      "conv": "fastcall",
+      "about": "(the event, CSimpleTop): the simple frame the mouse is over found, kept at +0x16C; the one before told it's away (vtable +0x60), the new it's over (+0x5C).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F60B500",
+      "name": "SimpleTop_MousePressed",
+      "conv": "fastcall",
+      "about": "(the event, CSimpleTop): the one under the mouse told (vtable +0x50), kept at +0x170.",
       "status": "replaced",
       "source": "manual"
     },

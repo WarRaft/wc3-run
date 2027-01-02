@@ -30,9 +30,11 @@ void Order(dictionary@ args) {
     Line("thread " + n + " done");
 }
 
+// (A key is the player's own: what it does is sent, done by all.)
+void Pressed() { Jass::BlzSendSyncData("key", "" + Jass::GetHandleId(Jass::BlzGetTriggerPlayerKey())); }
 void Key() {
     player p = Jass::GetTriggerPlayer();
-    Line("key " + Jass::GetHandleId(Jass::BlzGetTriggerPlayerKey()) + " by " + Jass::GetPlayerId(p));
+    Line("key " + Jass::BlzGetTriggerSyncData() + " by " + Jass::GetPlayerId(p));
     Jass::SetPlayerState(p, Jass::PLAYER_STATE_RESOURCE_GOLD, Jass::GetPlayerState(p, Jass::PLAYER_STATE_RESOURCE_GOLD) + 10);
     Jass::TriggerSleepAction(0.2f);
     Hit(Jass::GetPlayerId(Jass::GetTriggerPlayer()));
@@ -71,7 +73,10 @@ void main() {
         Jass::BlzTriggerRegisterPlayerKeyEvent(keys, Jass::Player(p), Jass::ConvertOsKeyType(0x57), 0, true);
         Jass::BlzTriggerRegisterPlayerKeyEvent(keys, Jass::Player(p), Jass::ConvertOsKeyType(0x41), 0, true);
     }
-    Jass::TriggerAddAction(keys, @Key);
+    Jass::TriggerAddAction(keys, @Pressed);
+    trigger came = Jass::CreateTrigger();
+    for (int p = 0; p < 2; p++) Jass::BlzTriggerRegisterPlayerSyncEvent(came, Jass::Player(p), "key", false);
+    Jass::TriggerAddAction(came, @Key);
     for (int n = 0; n < 4; n++) {
         dictionary args = {{"n", n}};
         createThread(@Order, args);
