@@ -2,7 +2,7 @@
 
 UjAPI has 2408 natives neither 1.26a nor Reforged has. Ours are being made by
 their names, so that a map written for UjAPI's AngelScript runs without it:
-2110 are here, and the author's AnimeCharacterFight runs on them (2026-12-31:
+2125 are here, and the author's AnimeCharacterFight runs on them (2026-12-31:
 the same pictures, a hero's spells, its replay with no turn different).
 Reforged's natives are by UjAPI's names too (`SAME`, `SAME_AS` in `src/game/jvm.rs`).
 
@@ -58,6 +58,7 @@ Reforged's natives are by UjAPI's names too (`SAME`, `SAME_AS` in `src/game/jvm.
 | what a frame's models are seen by (`camerahandle`) | `frame_cameras.rs` | `frame-cameras` | below |
 | a handle as another type's (`HandleTo...`), a colour of its parts, a boolean, a number, a function, Base64 | `conversions.rs` | `frame-cameras`, `conversions` | below |
 | a place of the world on the screen and the minimap, and back | `screen_places.rs` | `conversions` | below |
+| text files: do nothing, for a map to build and run | `text_files.rs` | `conversions` | below |
 | fog modifiers: whom for, what, where; the fog worked out at once | `fog_modifiers.rs` | `fog-modifiers` | below |
 | doodads: made, removed, moved, turned, coloured, their models, textures, animations; round a place | `doodads.rs` | `doodads` | below |
 | a damage's flags, types, the amount before the armour | `reforged_damage.rs` | `unit-stats` | below |
@@ -327,6 +328,9 @@ handle is put only where there's one of that number.
   the same place (its: tens off). The minimap's (its: what was in memory) past its
   edges too, 0 from off it: where a click on it takes the camera. (The units'
   points on it are drawn in squares of 8 pixels, no measure.)
+- **Text files** do nothing: no file is there, none is made; `TextFileOpen` is
+  null, a text "", a size 0. A map writes nothing to the disk: what it keeps
+  between games is to be on the server.
 - **Order handles**: a filter of `HandleListEnumUnitOrders` is asked of the order
   (its: of one with the number 0); `OrderGetNext`'s is the same handle as by its
   index; an index out of them, a unit with no orders or null gives null (its: a
@@ -399,7 +403,7 @@ player until `SyncSelections`.
 
 ## Left
 
-298, by subject: types converted 2, text files 15, variables synced 13,
+283, by subject: types converted 2, variables synced 13,
 triggers and events 8, projectiles 8, frames 6, units 2, abilities 1, the rest
 243. By what maps use first:
 `jvm.j` hasn't it, the build names it.

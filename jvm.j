@@ -5,6 +5,7 @@
 
 type framehandle extends agent
 type orderhandle extends agent
+type textfilehandle extends agent
 type camerahandle extends agent
 type originframetype extends handle
 type framepointtype extends handle
@@ -4698,3 +4699,20 @@ native WorldToMinimapY takes real x, real y, real z returns real
 native MinimapToWorldX takes real x, real y returns real
 native MinimapToWorldY takes real x, real y returns real
 native MinimapToWorldZ takes real x, real y returns real
+
+// UjAPI's of text files: they do nothing, no file is read nor written (src/game/text_files.rs).
+native TextFileOpen takes string filePath returns textfilehandle
+native TextFileExists takes string filePath returns boolean
+native TextFileGetSizeByPath takes string filePath returns integer
+native TextFileGetSize takes textfilehandle whichTextFile returns integer
+native TextFileGetPath takes textfilehandle whichTextFile returns string
+native TextFileClose takes textfilehandle whichTextFile returns nothing
+native TextFileClear takes textfilehandle whichTextFile returns nothing
+native TextFileDelete takes textfilehandle whichTextFile returns nothing
+native TextFileCountLines takes textfilehandle whichTextFile returns integer
+native TextFileReadLine takes textfilehandle whichTextFile, integer lineNumber returns string
+native TextFileReadAllLines takes textfilehandle whichTextFile returns string
+native TextFileRead takes textfilehandle whichTextFile returns string
+native TextFileWriteLine takes textfilehandle whichTextFile, string text returns nothing
+native SaveTextFileHandle takes hashtable whichHashtable, integer parentKey, integer childKey, textfilehandle whichFile returns boolean
+native LoadTextFileHandle takes hashtable whichHashtable, integer parentKey, integer childKey returns textfilehandle

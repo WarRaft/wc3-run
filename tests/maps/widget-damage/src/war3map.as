@@ -49,7 +49,8 @@ void Save() { Jass::TimerStart(Jass::CreateTimer(), 0.05f, false, function() { J
 void Wait() {}
 void Gone() { Jass::TriggerRemoveEventId(tr, Jass::EVENT_WIDGET_DAMAGING, true); I("events", Jass::TriggerCountEvents(tr)); End("damaging taken off"); Hit(tree, 1.0f, "the tree"); }
 void Kill() { Hit(it, 5000.0f, "the item dies"); Hit(tree, 5000.0f, "the tree dies"); Hit(grunt, 5000.0f, "the grunt dies"); }
-void Fight() { Jass::PauseUnit(foot, false); grunt = Jass::CreateUnit(foe, 'ogru', 100.0f, 0.0f, 90.0f); Jass::SetUnitInvulnerable(foot, true); Jass::TriggerRegisterWidgetEvent(tr, grunt, Jass::EVENT_WIDGET_DAMAGED); Jass::IssueTargetOrder(foot, "attack", grunt); End("a fight"); }
+// (Its blow with no roll: a game loaded has another seed.)
+void Fight() { Jass::BlzSetUnitDiceSides(foot, 1, 0); Jass::PauseUnit(foot, false); grunt = Jass::CreateUnit(foe, 'ogru', 100.0f, 0.0f, 90.0f); Jass::SetUnitInvulnerable(foot, true); Jass::TriggerRegisterWidgetEvent(tr, grunt, Jass::EVENT_WIDGET_DAMAGED); Jass::IssueTargetOrder(foot, "attack", grunt); End("a fight"); }
 void Still() { Jass::RemoveUnit(grunt); End("its end"); }
 array<CallbackFunc@> all = {@Make, @All, @Half, @Every, @Save, @Wait, @Wait, @All, @Gone, @Kill, @Fight, @Wait, @Wait, @Wait, @Wait, @Still};
 int step = 0;

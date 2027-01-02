@@ -22,6 +22,8 @@ void Codes2() { I("n", n); array<int> bad = {0, -1, 100000, 2147483647, -2147483
 void E(const string &in s) { string b = Jass::StringToBase64(s); T(s, b); T("back", Jass::StringFromBase64(b)); End("base64"); }
 // (Under 1024 characters: the game itself falls once loaded of a save with a longer string.)
 void Base64() { E(""); E("a"); E("ab"); E("abc"); E("Hello, World!"); E("Привет"); string s; for (int i = 0; i < 60; i++) s += "0123456789"; I("length", Jass::StringLength(Jass::StringToBase64(s))); B("back", Jass::StringFromBase64(Jass::StringToBase64(s)) == s); End("long"); T("YQ", Jass::StringFromBase64("YQ")); T("YWI", Jass::StringFromBase64("YWI")); End("without ="); if (its) return; array<string> bad = {"Y", "!!!!", "YW-_", "====", "YQ==YQ==", "YWJj YWJj"}; for (uint i = 0; i < bad.length(); i++) T(bad[i], Jass::StringFromBase64(bad[i])); End("what isn't"); }
+// Text files do nothing, and none is made.
+void Files() { if (its) return; textfilehandle nof = nil; textfilehandle f = Jass::TextFileOpen("wc3run-text-file.txt"); B("none", f == nof); Jass::TextFileWriteLine(f, "a line"); I("lines", Jass::TextFileCountLines(f)); T("line", Jass::TextFileReadLine(f, 1)); T("all", Jass::TextFileReadAllLines(f) + Jass::TextFileRead(f)); T("path", Jass::TextFileGetPath(f)); I("size", Jass::TextFileGetSize(f) + Jass::TextFileGetSizeByPath("wc3run-text-file.txt")); hashtable h = Jass::InitHashtable(); B("saved", Jass::SaveTextFileHandle(h, 1, 1, f)); B("loaded none", Jass::LoadTextFileHandle(h, 1, 1) == nof); Jass::TextFileClear(f); Jass::TextFileClose(f); Jass::TextFileDelete(f); B("there", Jass::TextFileExists("wc3run-text-file.txt")); End("files"); }
 string X(float x, float y, float z) { return Jass::R2SW(Jass::WorldToScreenX(x, y, z), 1, 3) + "," + Jass::R2SW(Jass::WorldToScreenY(x, y, z), 1, 3); }
 string W(float x, float y) { return F(Jass::ScreenToWorldX(x, y)) + "," + F(Jass::ScreenToWorldY(x, y)) + "," + F(Jass::ScreenToWorldZ(x, y)); }
 string M(float x, float y) { return Jass::R2SW(Jass::WorldToMinimapX(x, y, 0), 1, 4) + "," + Jass::R2SW(Jass::WorldToMinimapY(x, y, 0), 1, 4); }
@@ -34,7 +36,7 @@ void Later() { if (its) return; B("same", kept == Jass::C2I(@Gn)); n = 0; Callba
 // (By a timer of its own: one that saves runs its turn again once loaded.)
 bool saved = false;
 void Saved() { Jass::TimerStart(Jass::CreateTimer(), 0.25f, false, function() { if (saved) return; saved = true; Jass::SaveGame("conversions.w3z"); }); }
-array<CallbackFunc@> all = {@Types, @Handles, @Codes, @Wait, @Codes2, @Base64, @Camera, @Wait, @Wait, @Screen, @Minimap, @Saved, @Wait, @Wait, @Wait, @Later, @Screen, @Minimap, @Wait};
+array<CallbackFunc@> all = {@Types, @Handles, @Codes, @Wait, @Codes2, @Base64, @Files, @Camera, @Wait, @Wait, @Screen, @Minimap, @Saved, @Wait, @Wait, @Wait, @Later, @Screen, @Minimap, @Wait};
 
 int step = 0;
 void Next() {
