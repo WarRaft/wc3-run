@@ -427,6 +427,9 @@ a wrong state:
   given to what isn't a hero; `AIrb` cast directly.
 - A save with a fog modifier whose location is removed.
 - A save with a string of 1024 characters or more.
+- `DestroyImage` of an image made before a save, once it's loaded: a save keeps
+  no images, and the game doesn't look whether there's one by that number
+  (0x6F741760).
 
 ## Tried and dropped
 

@@ -209,12 +209,13 @@ const OF_CODE: u32 = 0x6F43_09A0;
 const RUN: u32 = 0x6F3B_A890;
 const END_THREAD: u32 = 0x6F45_3C50;
 /// A hashtable by its handle (fastcall), the hashtables, a handle put in one
-/// (thiscall: its number, the two keys, the handle, 1), taken.
+/// (thiscall: its number, the two keys, the handle, its kind), taken, its kind.
 const TABLE_OF: u32 = 0x6F3B_ED90;
 const TABLES: u32 = 0x6F3A_F140;
 const TABLE_NUMBER: u32 = 0x24;
 const TABLE_PUT: u32 = 0x6F40_5170;
 const TABLE_GET: u32 = 0x6F40_52A0;
+const TABLE_KIND: u32 = 0x6F40_52D0;
 /// All the agents: how many rows, the rows (-2 one in use, the agent).
 const AGENTS: u32 = 0x6FAB_7788;
 /// The game's natives: a location made, its place; a rect's sides.
@@ -1873,12 +1874,27 @@ fn in_rect(c: &mut Call) -> u64 {
 
 /// A handle put in a hashtable (its handle), read from one.
 pub(super) fn save_in(cpu: &mut dyn Cpu, table: u32, parent: u32, child: u32, h: u32) -> u32 {
+    save_as(cpu, table, parent, child, h, 1)
+}
+
+/// The same of its kind (1 an agent's), as the game's natives give it.
+pub(super) fn save_as(cpu: &mut dyn Cpu, table: u32, parent: u32, child: u32, h: u32, kind: u32) -> u32 {
     let table = hook::call_fast(cpu, TABLE_OF, table, 0, &[]);
     if table == 0 {
         return 0;
     }
     let tables = fast(cpu, TABLES, rd(GAME), &[]);
-    fast(cpu, TABLE_PUT, tables, &[rd(table + TABLE_NUMBER), parent, child, h, 1])
+    fast(cpu, TABLE_PUT, tables, &[rd(table + TABLE_NUMBER), parent, child, h, kind])
+}
+
+/// The kind of the handle there, 0 none.
+pub(super) fn kind_of(cpu: &mut dyn Cpu, table: u32, parent: u32, child: u32) -> u32 {
+    let table = hook::call_fast(cpu, TABLE_OF, table, 0, &[]);
+    if table == 0 {
+        return 0;
+    }
+    let tables = fast(cpu, TABLES, rd(GAME), &[]);
+    fast(cpu, TABLE_KIND, tables, &[rd(table + TABLE_NUMBER), parent, child])
 }
 
 pub(super) fn loaded(cpu: &mut dyn Cpu, table: u32, parent: u32, child: u32) -> u32 {

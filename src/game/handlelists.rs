@@ -547,11 +547,6 @@ fn effects_in_range(c: &mut Call) -> u64 {
     0
 }
 
-/// No event is an effect's (UjAPI has none either).
-fn no_effect(_: &mut Call) -> u64 {
-    0
-}
-
 fn range_of(c: &mut Call, base: u32, filter: u32) -> u64 {
     let loc = c.arg(1);
     if loc != 0 {
@@ -745,7 +740,6 @@ pub const NATIVES: &[&[Native]] = &[
         Native { name: "GetTriggerTrackable", signature: "()Htrackable;", handler: triggering_trackable },
         Native { name: "GetFilterSpecialEffect", signature: "()Heffect;", handler: filtered::<EFFECT> },
         Native { name: "GetEnumSpecialEffect", signature: "()Heffect;", handler: enumerated::<EFFECT> },
-        Native { name: "GetTriggerSpecialEffect", signature: "()Heffect;", handler: no_effect },
         Native { name: "EnumSpecialEffectsInRange", signature: "(RRRHboolexpr;C)V", handler: effects_in_range },
         Native { name: "GetFilterTrackable", signature: "()Htrackable;", handler: filtered::<TRACKABLE> },
         Native { name: "GetEnumTrackable", signature: "()Htrackable;", handler: enumerated::<TRACKABLE> },

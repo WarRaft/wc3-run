@@ -58,7 +58,9 @@ Reforged's natives are by UjAPI's names too (`SAME`, `SAME_AS` in `src/game/jvm.
 | what a frame's models are seen by (`camerahandle`) | `frame_cameras.rs` | `frame-cameras` | below |
 | a handle as another type's (`HandleTo...`), a colour of its parts, a boolean, a number, a function, Base64 | `conversions.rs` | `frame-cameras`, `conversions` | below |
 | a place of the world on the screen and the minimap, and back | `screen_places.rs` | `conversions` | below |
-| text files: do nothing, for a map to build and run | `text_files.rs` | `conversions` | below |
+| strings searched, trimmed, changed | `texts.rs` | `string-bytes`, `string-characters` | below |
+| a hashtable's any handle, attack's, damage's and weapon's types, functions | `table_values.rs` | `string-bytes` | below |
+| the pictures on the ground (`image`) | `ground_images.rs` | `images` | below |
 | fog modifiers: whom for, what, where; the fog worked out at once | `fog_modifiers.rs` | `fog-modifiers` | below |
 | doodads: made, removed, moved, turned, coloured, their models, textures, animations; round a place | `doodads.rs` | `doodads` | below |
 | a damage's flags, types, the amount before the armour | `reforged_damage.rs` | `unit-stats` | below |
@@ -148,8 +150,7 @@ never told.
 `GetTriggerAbility` is the ability (of one blocked: what blocked it); both hold after a wait.
 
 **A trigger's events.** Those counted are the ones the game keeps with the
-trigger: not a timer's, a dialog's, a trackable's (as UjAPI's). `GetTriggerHackId` and the rest are 0:
-nothing here looks for a cheat.
+trigger: not a timer's, a dialog's, a trackable's (as UjAPI's).
 
 **The events of frames, keys, the mouse are the player's own**: told in their
 game alone, nothing sent; what goes to all the map sends itself
@@ -343,9 +344,26 @@ most.
   the same place (its: tens off). The minimap's (its: what was in memory) past its
   edges too, 0 from off it: where a click on it takes the camera. (The units'
   points on it are drawn in squares of 8 pixels, no measure.)
-- **Text files** do nothing: no file is there, none is made; `TextFileOpen` is
-  null, a text "", a size 0. A map writes nothing to the disk: what it keeps
-  between games is to be on the server.
+- **Strings** ([extensions.md](extensions.md#strings)) do what such functions do
+  in common languages (Python, Go, Rust), not what UjAPI's do:
+  - what's given keeps its letters' case. Its `caseSensitive` false makes the
+    whole text small, in `StringTrim`, `StringInsert`, `StringReverse` too
+    (where ours has nothing to do with it);
+  - nothing found: -1, and `StringReplace` gives the text as it was (its: 0 in
+    an empty text; ""). `StringInsert` at the end puts it there, at no place
+    of the text leaves it (its: "" for both);
+  - an empty one to look for is before each byte and at the end;
+  - `StringCount` isn't there: it counts where a string is in another, and reads
+    as its length. `StringOccurrences` does it (its hangs on an empty one); the
+    length in bytes is the game's `StringLength`.
+- **A hashtable**: `LoadCode` gives the function (its: none, in AngelScript);
+  null isn't put, by any; `LoadHandle` gives any handle there, no integer.
+- **Images**: a side set leaves the other, and the origin goes to its middle
+  only (its `SetImageSizeX` makes the other side the origin's). The colour is
+  ARGB, as the other getters' (its: BGRA's bytes turned round). A side is over 0,
+  30000 at most, else nothing's done. By a location the height is 0, as its.
+  A null image is the number 0: the ground's first picture, as the game's own
+  natives take it.
 - **Order handles**: a filter of `HandleListEnumUnitOrders` is asked of the order
   (its: of one with the number 0); `OrderGetNext`'s is the same handle as by its
   index; an index out of them, a unit with no orders or null gives null (its: a
@@ -418,11 +436,11 @@ player until `SyncSelections`.
 
 ## Left
 
-285, 45 of them never to be made (below); by subject: types converted 2,
-variables synced 13, hashtables synced 10,
-projectiles 8, frames 6, units 2, abilities 1, the rest
-243. By what maps use first:
-`jvm.j` hasn't it, the build names it.
+306 not here, 181 of them never to be made (below); the other 125:
+projectiles 8, frames and lists of them 6, the minimap's ping, the window and
+the mouse, messages, the ground and water at a place, the game's
+constants and limits, sounds replaced, time, the rest. `jvm.j` hasn't them: the
+linter shows each, the build names it. Nothing is a stub.
 
 Of events: agents' 800-804, a widget's track and click,
 the minimap's ping, frames' 11 and 12.
@@ -431,15 +449,45 @@ Of an ability's fields, UjAPI's own beyond the cast point and backswing: `ahky`,
 `auhk`, `arhk`, `ahtk`, `asbx`, `asby`, `areq`, `arec`, `abip`, `bhip`, `bmip`,
 `artm`, `Impr`, `Ihrp`.
 
-Not to be made: what reaches the program's memory (`AddressToHandle`,
-`HandleToAddress`): a map stays in its sandbox. Nor the script's variables
-synced by their names (`SyncInteger` ... `SyncHandle`, `GetSynced...`,
-`TriggerRegisterPlayerVariableSyncEvent`): a name in a string no compiler checks
-nor a renaming finds, and a global changed from outside the code. `ExecuteFunc`
-is as bad, but the game's own. Nor a hashtable's values synced
-(`SyncSavedInteger` ... `SyncSavedHandle`, `GetSyncSaved...`,
-`TriggerRegisterPlayerHashtableDataSyncEvent`): a second way from a player to
-the game, and there's one: `BlzSendSyncData`, the map putting what came where it
-wants. Nor the variables read and set by their names (as bad as synced by them):
-`GetJassGlobal...`, `SetJassGlobal...`, `GetJassLocal...`, `SetJassLocal...`
-(20).
+Not to be made:
+
+- What reaches the program's memory: `AddressToHandle`, `HandleToAddress`. A map
+  stays in its sandbox.
+- What takes the name of a function or a variable in a string, which no
+  compiler checks nor a renaming finds: `CallFunction`, `CallNative`,
+  `ExecuteFuncEx`, `GetCodeByName`, `RunJassScript...`, `GetJassGlobal...`,
+  `SetJassGlobal...`, `GetJassLocal...`, `SetJassLocal...`; the variables synced
+  by theirs (`SyncInteger` ... `SyncHandle`, `GetSynced...`,
+  `TriggerRegisterPlayerVariableSyncEvent`). `ExecuteFunc` is as bad, but the
+  game's own.
+- A second way from a player to the game: a hashtable's values synced
+  (`SyncSaved...`, `GetSyncSaved...`,
+  `TriggerRegisterPlayerHashtableDataSyncEvent`). The one is `BlzSendSyncData`.
+- Text files (`TextFile...`, `SaveTextFileHandle`, `LoadTextFileHandle`): a map
+  writes nothing to the disk; what it keeps between games is to be on the server.
+- The guard against hacks (`AntiHack...`, `GetTriggerHack...`): the player's
+  computer isn't the map's to look over, and a map is in its sandbox.
+- The player's own pointer and settings: `SetMouseScreen...`,
+  `SetMouseSpeedFactor`, `SetKeyboardSpeedFactor`.
+- `StringEncrypt`, `StringDecrypt`: the key is in the map for all to read, so it
+  hides nothing; made for saves in files. `ClearStrings`: empties strings still
+  in use. `StringCount`: above.
+- A developer's tools: `Console...`, `Benchmark...`. They are `wc3 run`'s, not a
+  map's.
+- The engine's insides: handles and strings counted (`GetHandleCount`,
+  `GetHandleReferenceCount`, `GetNextHandleIndex`, `GetStringCount`), all handles
+  gone through (`EnumHandlesOfType`, `GetEnumHandle`, `GetFilterHandle`), threads
+  (`GetJassMainThread`, `GetJassCurrentThread`, `StopJassThread`), stages of
+  drawing (`EnableRenderStage`, `IsRenderStage`), the models' cache
+  (`CacheModel`, `RemoveModelFromCache`, `RemoveAllModelsFromCache`).
+- The limit of operations (`SetOperationLimit`, `EnableOperationLimit`, their
+  getters): without it a loop with no end hangs the game.
+- The network and the game's closing (`SetCommandTime`, `GetCommandTime`,
+  `GetConnectionType`, `SetCloseGameOnExit`): the host's and the launcher's.
+- `GetUjAPIVersion`: this isn't UjAPI.
+- What differs between players by itself: `IsImageRendered` (the game takes the
+  flag off as the frame is drawn).
+- What the game hasn't: `GetTriggerSpecialEffect` (no event is an effect's),
+  `OrderGetSource...` (an order doesn't keep where it came from), a buff's
+  fields as lists (`...Buff...ArrayField`, none of them is one), lists of reals
+  and truths of an ability added to and taken from.

@@ -88,11 +88,6 @@ fn target_at<const Y: usize>(c: &mut Call) -> u64 {
     order(c).map_or(0, |o| place(c.cpu, o)[Y]) as u64
 }
 
-/// (UjAPI's always 0: the game keeps nowhere where an order came from.)
-fn source_at(_: &mut Call) -> u64 {
-    0
-}
-
 fn location(c: &mut Call, at: [u32; 2]) -> u64 {
     let words = crate::win::heap::alloc(8);
     for (i, v) in (0..).zip(at) {
@@ -109,10 +104,6 @@ fn target_loc(c: &mut Call) -> u64 {
     location(c, at)
 }
 
-fn source_loc(c: &mut Call) -> u64 {
-    if order(c).is_some() { location(c, [0, 0]) } else { 0 }
-}
-
 fn target_of<const CLASS: u32>(c: &mut Call) -> u64 {
     let t = order(c).and_then(|o| target(c.cpu, o)).filter(|&t| is_a(c.cpu, t, CLASS));
     give(c, t)
@@ -127,9 +118,6 @@ pub const NATIVES: &[Native] = &[
     Native { name: "OrderGetTargetX", signature: "(Horderhandle;)R", handler: target_at::<0> },
     Native { name: "OrderGetTargetY", signature: "(Horderhandle;)R", handler: target_at::<1> },
     Native { name: "OrderGetTargetLoc", signature: "(Horderhandle;)Hlocation;", handler: target_loc },
-    Native { name: "OrderGetSourceX", signature: "(Horderhandle;)R", handler: source_at },
-    Native { name: "OrderGetSourceY", signature: "(Horderhandle;)R", handler: source_at },
-    Native { name: "OrderGetSourceLoc", signature: "(Horderhandle;)Hlocation;", handler: source_loc },
     Native { name: "OrderGetTarget", signature: "(Horderhandle;)Hwidget;", handler: target_of::<WIDGET> },
     Native { name: "OrderGetTargetDestructable", signature: "(Horderhandle;)Hdestructable;", handler: target_of::<DESTRUCTABLE> },
     Native { name: "OrderGetTargetItem", signature: "(Horderhandle;)Hitem;", handler: target_of::<ITEM> },

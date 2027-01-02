@@ -75,12 +75,10 @@ const LIST: &str = "checkpoints.txt";
 struct Kept {
     fog: More,
     checkpoints: u32,
-    /// How many point lights at least are to cast shadows.
-    lamps: u32,
 }
 
 impl Kept {
-    const NEW: Self = Self { fog: More { style: 0, height: [0.0; 2], linear: [0.0; 2], most: 0.0, sky: false }, checkpoints: CHECKPOINTS, lamps: 0 };
+    const NEW: Self = Self { fog: More { style: 0, height: [0.0; 2], linear: [0.0; 2], most: 0.0, sky: false }, checkpoints: CHECKPOINTS };
 }
 
 static KEPT: Mutex<Kept> = Mutex::new(Kept::NEW);
@@ -410,22 +408,6 @@ fn parse_tags(c: &mut Call) -> u64 {
     frames::give_string(c.cpu, out)
 }
 
-fn set_lamps(c: &mut Call) -> u64 {
-    let least = (c.arg(0) as i32).max(0) as u32;
-    kept(|k| k.lamps = least);
-    0
-}
-
-fn lamps(_: &mut Call) -> u64 {
-    kept(|k| k.lamps) as u64
-}
-
-fn nothing(_: &mut Call) -> u64 {
-    static SAID: std::sync::Once = std::sync::Once::new();
-    SAID.call_once(|| log::info!("a native of Reforged's that does nothing here was called (docs/extensions.md, \"The fog, checkpoints, the rest\")"));
-    0
-}
-
 /// Nothing of the last game's carried into the next.
 pub fn forget() {
     kept(|k| *k = Kept::NEW);
@@ -445,21 +427,25 @@ pub fn install(cpu: &mut dyn Cpu) {
 }
 
 pub fn save(w: &mut Vec<u8>) {
-    let Kept { fog: f, checkpoints, lamps } = kept(|k| *k);
-    for v in [f.style, f.height[0].to_bits(), f.height[1].to_bits(), f.linear[0].to_bits(), f.linear[1].to_bits(), f.most.to_bits(), f.sky as u32, checkpoints, lamps] {
+    let Kept { fog: f, checkpoints } = kept(|k| *k);
+    for v in [f.style, f.height[0].to_bits(), f.height[1].to_bits(), f.linear[0].to_bits(), f.linear[1].to_bits(), f.most.to_bits(), f.sky as u32, checkpoints] {
         saved::u32(w, v);
     }
 }
 
-pub fn load(_cpu: &mut dyn Cpu, r: &mut saved::Reader) -> Result<(), String> {
+/// `lamps`: with a number nothing went by (till a save's version 28).
+pub fn load(_cpu: &mut dyn Cpu, r: &mut saved::Reader, lamps: bool) -> Result<(), String> {
     forget();
-    let mut v = [0; 9];
+    let mut v = [0; 8];
     for v in &mut v {
         *v = r.u32()?;
     }
+    if lamps {
+        r.u32()?;
+    }
     let f = f32::from_bits;
     let fog = More { style: v[0], height: [f(v[1]), f(v[2])], linear: [f(v[3]), f(v[4])], most: f(v[5]), sky: v[6] != 0 };
-    kept(|k| *k = Kept { fog, checkpoints: v[7], lamps: v[8] });
+    kept(|k| *k = Kept { fog, checkpoints: v[7] });
     terrain_fog::set(fog);
     Ok(())
 }
@@ -481,19 +467,6 @@ pub const NATIVES: &[Native] = &[
     Native { name: "SaveGameCheckpoint", signature: "(SB)V", handler: checkpoint },
     Native { name: "SetMaxCheckpointSaves", signature: "(I)V", handler: max_checkpoints },
     Native { name: "ParseTags", signature: "(S)S", handler: parse_tags },
-    Native { name: "BlzSetMinShadowCastingPointLightCount", signature: "(I)V", handler: set_lamps },
-    Native { name: "BlzGetMinShadowCastingPointLightCount", signature: "()I", handler: lamps },
-    Native { name: "SetEnemyStartLocPrio", signature: "(IIIHstartlocprio;)V", handler: nothing },
-    Native { name: "SetEnemyStartLocPrioCount", signature: "(II)V", handler: nothing },
-    Native { name: "SetCinematicAudio", signature: "(B)V", handler: nothing },
-    Native { name: "BlzSetCinematicEnabledDE", signature: "(B)V", handler: nothing },
-    Native { name: "BlzResetUnitTalents", signature: "(Hunit;)V", handler: nothing },
-    Native { name: "BlzStartRecording", signature: "(I)V", handler: nothing },
-    Native { name: "BlzEndRecording", signature: "()V", handler: nothing },
-    Native { name: "AutomationSetTestType", signature: "(S)V", handler: nothing },
-    Native { name: "AutomationTestStart", signature: "(S)V", handler: nothing },
-    Native { name: "AutomationTestEnd", signature: "()V", handler: nothing },
-    Native { name: "AutomationTestingFinished", signature: "()V", handler: nothing },
 ];
 
 #[cfg(test)]

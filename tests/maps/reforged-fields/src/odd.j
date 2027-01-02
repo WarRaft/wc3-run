@@ -61,7 +61,6 @@ library ReforgedOdd requires ReforgedLines, ReforgedTry
         call SayR("one as a list", BlzGetAbilityRealLevelArrayField(a, ConvertAbilityRealLevelArrayField('acdn'), 0, 0))
         call SayR("one as a list: the second", BlzGetAbilityRealLevelArrayField(a, ConvertAbilityRealLevelArrayField('acdn'), 0, 1))
         call SayB("one as a list: set", BlzSetAbilityRealLevelArrayField(a, ConvertAbilityRealLevelArrayField('acdn'), 0, 0, 7.0))
-        call SayB("one as a list: added", BlzAddAbilityRealLevelArrayField(a, ConvertAbilityRealLevelArrayField('acdn'), 0, 7.0))
         call SayB("null's list", BlzAddAbilityStringLevelArrayField(null, f, 0, "nfro"))
         set a = null
     endfunction

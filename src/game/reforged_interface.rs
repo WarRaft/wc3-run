@@ -468,8 +468,6 @@ pub const NATIVES: &[Native] = &[
     Native { name: "BlzEnableUIAutoPosition", signature: "(B)V", handler: frame_hud::enable_auto_position },
     Native { name: "BlzSetHUDScale", signature: "(I)V", handler: frame_hud::set_scale },
     Native { name: "BlzGetHUDScale", signature: "()R", handler: frame_hud::get_scale },
-    Native { name: "BlzLockHUDScale", signature: "()V", handler: frame_hud::lock_scale },
-    Native { name: "BlzUnlockHUDScale", signature: "()V", handler: frame_hud::lock_scale },
 ];
 
 #[cfg(test)]

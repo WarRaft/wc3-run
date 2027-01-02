@@ -58,7 +58,6 @@ library ReforgedWorldNet initializer Init
             call SetTerrainFogExV(3, 0.0, 0.0, 0.002, 100.0, 400.0, 1000.0, 3000.0, 0.8, 0.6, 0.3)
             call BlzSetTerrainFogMaxLinearDensity(0.5)
             call BlzSetTerrainFogDrawOverSky(true)
-            call BlzSetMinShadowCastingPointLightCount(4)
         endif
         call Starts()
         call Paths("paths")
@@ -69,8 +68,6 @@ library ReforgedWorldNet initializer Init
         call Paths("paths after a walk")
         call SetMaxCheckpointSaves(1)
         call SaveGameCheckpoint("reforged-world-net.w3z", true)
-        call BlzResetUnitTalents(footmen[0])
-        call SetEnemyStartLocPrio(0, 0, 1, MAP_LOC_PRIO_HIGH)
         call TriggerSleepAction(2.0)
         if First() then
             call BlzSetTerrainFogStyle(FOG_STYLE_NEW_EXP)

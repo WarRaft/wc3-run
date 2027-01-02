@@ -1,0 +1,15 @@
+// Strings by characters, ours alone (src/game/texts.rs)
+// (MAP=string-characters tests/maps/reforged.sh).
+
+[project]
+game="/Volumes/TrascendSSD/Warcraft III (Vanilla)/Warcraft III 1.26a Full (EN)"
+
+[map]
+root=../features/map
+
+[code]
+sources=src
+
+[build]
+script=as
+out=build/string-characters.w3x

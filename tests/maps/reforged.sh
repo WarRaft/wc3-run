@@ -51,7 +51,8 @@ run() {
     sleep 2
     kill $pid 2>/dev/null
     wait $pid 2>/dev/null
-    sed -n 's/.*Preload( "\(.*\)" ).*/\1/p' "$lines" > "$out/$name.txt" 2>/dev/null || echo "$name: no lines"
+    # (Bytes: a string cut inside a character isn't UTF-8.)
+    LC_ALL=C sed -n 's/.*Preload( "\(.*\)" ).*/\1/p' "$lines" > "$out/$name.txt" 2>/dev/null || echo "$name: no lines"
 }
 run ours "Maps\\Test\\$map.w3x" "$last"
 if [ -s "$last" ]; then mv "$last" "$replay"; else echo "no replay written"; fi

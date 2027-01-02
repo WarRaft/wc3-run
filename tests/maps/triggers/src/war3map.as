@@ -49,9 +49,8 @@ void Keep() { ran = 0; t2 = Jass::CreateTrigger(); kept = Jass::TriggerRegisterG
 void Kept() { ran++; B("kept", Jass::GetTriggerEvent() == kept); End("  told"); }
 void Save() { Jass::TimerStart(Jass::CreateTimer(), 0.05f, false, function() { Jass::SaveGame("triggers.w3z"); }); }
 void Kept2() { Jass::PauseTimer(tm); B("by B", told.length() > 0); B("A", told.findFirst("A") >= 0); End("the timer after"); Jass::KillUnit(Jass::CreateUnit(me, 'hfoo', 0.0f, 0.0f, 90.0f)); I("ran", ran); Jass::TriggerRemoveEvent(t2, kept); Jass::KillUnit(Jass::CreateUnit(me, 'hfoo', 0.0f, 0.0f, 90.0f)); I("ran", ran); C("removed after", t2); }
-void Hack() { I("id", Jass::GetTriggerHackId()); I("type", Jass::GetTriggerHackType()); I("line", Jass::GetTriggerHackLine()); End("hack"); }
 void Wait() {}
-array<CallbackFunc@> all = {@Make, @Exec, @Wait, @Rem1, @Wait, @Rem2, @Kill, @RemId, @Kill2, @Clr, @Wait, @Clr2, @Wait, @Clr3, @Tm, @Wait, @Tm2, @Wait, @Tm3, @Wait, @Tm4, @Wait, @Tm5, @Wait, @Tm6, @Kinds, @KindsId, @Own, @Hack, @Keep, @Wait, @Save, @Wait, @Wait, @Kept2};
+array<CallbackFunc@> all = {@Make, @Exec, @Wait, @Rem1, @Wait, @Rem2, @Kill, @RemId, @Kill2, @Clr, @Wait, @Clr2, @Wait, @Clr3, @Tm, @Wait, @Tm2, @Wait, @Tm3, @Wait, @Tm4, @Wait, @Tm5, @Wait, @Tm6, @Kinds, @KindsId, @Own, @Keep, @Wait, @Save, @Wait, @Wait, @Kept2};
 int step = 0;
 void Next() {
     step++;

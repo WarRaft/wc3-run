@@ -829,28 +829,6 @@ fn reset(c: &mut Call) -> u64 {
     had as u64
 }
 
-/// A field that isn't a list is a list of the one value: nothing's added to
-/// it, nothing's taken from it.
-fn at_first(c: &mut Call, get: fn(&mut Call) -> u64) -> u64 {
-    if c.arg(2) == 0 { get(c) } else { 0 }
-}
-
-fn set_first<const T: bool>(c: &mut Call, decimal: bool, v: fn(&Call) -> f32) -> u64 {
-    if c.arg(2) != 0 {
-        return 0;
-    }
-    let v = v(c);
-    put::<T>(c, decimal, v)
-}
-
-fn set_first_text<const T: bool>(c: &mut Call) -> u64 {
-    if c.arg(2) == 0 { set_text::<T>(c, 3) } else { 0 }
-}
-
-fn no_list(_: &mut Call) -> u64 {
-    0
-}
-
 /// The look: a buff's own where it's set, else its type's.
 fn get_text<const T: bool>(c: &mut Call) -> u64 {
     let Some(w) = whose::<T>(c) else { return super::frames::give_string(c.cpu, "") };
@@ -1149,38 +1127,6 @@ pub const NATIVES: &[Native] = &[
     Native { name: "SetBuffDispellable", signature: "(Hbuff;B)V", handler: set_dispellable },
     Native { name: "IsBuffBarRenderDuplicates", signature: "()B", handler: is_apart },
     Native { name: "SetBuffBarRenderDuplicates", signature: "(B)V", handler: set_apart },
-    Native { name: "GetBuffBaseIntegerArrayFieldById", signature: "(IHabilityintegerfield;I)I", handler: |c| at_first(c, get_whole::<true>) },
-    Native { name: "SetBuffBaseIntegerArrayFieldById", signature: "(IHabilityintegerfield;II)B", handler: |c| set_first::<true>(c, false, |c| c.arg(3) as i32 as f32) },
-    Native { name: "AddBuffBaseIntegerArrayFieldById", signature: "(IHabilityintegerfield;I)B", handler: no_list },
-    Native { name: "RemoveBuffBaseIntegerArrayFieldById", signature: "(IHabilityintegerfield;I)B", handler: no_list },
-    Native { name: "GetBuffBaseBooleanArrayFieldById", signature: "(IHabilitybooleanfield;I)B", handler: |c| at_first(c, get_truth::<true>) },
-    Native { name: "SetBuffBaseBooleanArrayFieldById", signature: "(IHabilitybooleanfield;IB)B", handler: |c| set_first::<true>(c, false, |c| (c.arg(3) != 0) as u32 as f32) },
-    Native { name: "AddBuffBaseBooleanArrayFieldById", signature: "(IHabilitybooleanfield;B)B", handler: no_list },
-    Native { name: "RemoveBuffBaseBooleanArrayFieldById", signature: "(IHabilitybooleanfield;B)B", handler: no_list },
-    Native { name: "GetBuffBaseRealArrayFieldById", signature: "(IHabilityrealfield;I)R", handler: |c| at_first(c, get_real::<true>) },
-    Native { name: "SetBuffBaseRealArrayFieldById", signature: "(IHabilityrealfield;IR)B", handler: |c| set_first::<true>(c, true, |c| real(c.arg(3))) },
-    Native { name: "AddBuffBaseRealArrayFieldById", signature: "(IHabilityrealfield;R)B", handler: no_list },
-    Native { name: "RemoveBuffBaseRealArrayFieldById", signature: "(IHabilityrealfield;R)B", handler: no_list },
-    Native { name: "GetBuffBaseStringArrayFieldById", signature: "(IHabilitystringfield;I)S", handler: |c| at_first(c, get_text::<true>) },
-    Native { name: "SetBuffBaseStringArrayFieldById", signature: "(IHabilitystringfield;IS)B", handler: |c| set_first_text::<true>(c) },
-    Native { name: "AddBuffBaseStringArrayFieldById", signature: "(IHabilitystringfield;S)B", handler: no_list },
-    Native { name: "RemoveBuffBaseStringArrayFieldById", signature: "(IHabilitystringfield;S)B", handler: no_list },
-    Native { name: "GetBuffIntegerArrayField", signature: "(Hbuff;Habilityintegerfield;I)I", handler: |c| at_first(c, get_whole::<false>) },
-    Native { name: "SetBuffIntegerArrayField", signature: "(Hbuff;Habilityintegerfield;II)B", handler: |c| set_first::<false>(c, false, |c| c.arg(3) as i32 as f32) },
-    Native { name: "AddBuffIntegerArrayField", signature: "(Hbuff;Habilityintegerfield;I)B", handler: no_list },
-    Native { name: "RemoveBuffIntegerArrayField", signature: "(Hbuff;Habilityintegerfield;I)B", handler: no_list },
-    Native { name: "GetBuffBooleanArrayField", signature: "(Hbuff;Habilitybooleanfield;I)B", handler: |c| at_first(c, get_truth::<false>) },
-    Native { name: "SetBuffBooleanArrayField", signature: "(Hbuff;Habilitybooleanfield;IB)B", handler: |c| set_first::<false>(c, false, |c| (c.arg(3) != 0) as u32 as f32) },
-    Native { name: "AddBuffBooleanArrayField", signature: "(Hbuff;Habilitybooleanfield;B)B", handler: no_list },
-    Native { name: "RemoveBuffBooleanArrayField", signature: "(Hbuff;Habilitybooleanfield;B)B", handler: no_list },
-    Native { name: "GetBuffRealArrayField", signature: "(Hbuff;Habilityrealfield;I)R", handler: |c| at_first(c, get_real::<false>) },
-    Native { name: "SetBuffRealArrayField", signature: "(Hbuff;Habilityrealfield;IR)B", handler: |c| set_first::<false>(c, true, |c| real(c.arg(3))) },
-    Native { name: "AddBuffRealArrayField", signature: "(Hbuff;Habilityrealfield;R)B", handler: no_list },
-    Native { name: "RemoveBuffRealArrayField", signature: "(Hbuff;Habilityrealfield;R)B", handler: no_list },
-    Native { name: "GetBuffStringArrayField", signature: "(Hbuff;Habilitystringfield;I)S", handler: |c| at_first(c, get_text::<false>) },
-    Native { name: "SetBuffStringArrayField", signature: "(Hbuff;Habilitystringfield;IS)B", handler: |c| set_first_text::<false>(c) },
-    Native { name: "AddBuffStringArrayField", signature: "(Hbuff;Habilitystringfield;S)B", handler: no_list },
-    Native { name: "RemoveBuffStringArrayField", signature: "(Hbuff;Habilitystringfield;S)B", handler: no_list },
 ];
 
 #[cfg(test)]

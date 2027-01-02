@@ -89,6 +89,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F00D920",
+      "name": "Image_MakeAt",
+      "conv": "fastcall",
+      "about": "CreateImage's: an image on the ground made: its number, -1 none.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F00D970",
       "name": "Image_Destroy",
       "conv": "fastcall",
@@ -121,6 +129,38 @@
       "source": "manual"
     },
     {
+      "at": "0x6F00D9D0",
+      "name": "Image_SetColor",
+      "conv": "fastcall",
+      "about": "(an image's number, its colour) Terrain_SetCoverColor.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F00D9E0",
+      "name": "Image_SetRendered",
+      "conv": "fastcall",
+      "about": "(an image's number, whether) Terrain_SetCoverRendered.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F00D9F0",
+      "name": "Image_SetAlways",
+      "conv": "fastcall",
+      "about": "(an image's number, whether) Terrain_SetCoverAlways.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F00DA00",
+      "name": "Image_SetAboveWater",
+      "conv": "fastcall",
+      "about": "(an image's number, whether above the water, whether with its alpha)",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F00DA40",
       "name": "Image_Make",
       "conv": "fastcall",
@@ -133,6 +173,14 @@
       "name": "Image_New",
       "conv": "fastcall",
       "about": "(its size, a place, its texture) a picture on the ground: a selection circle; its number.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F00DCF0",
+      "name": "Image_SetType",
+      "conv": "fastcall",
+      "about": "(an image's number, its type)",
       "status": "replaced",
       "source": "manual"
     },
@@ -164,6 +212,14 @@
       "name": "World_Bounds",
       "conv": "fastcall",
       "about": "(where, 0) four reals: the least y, x, the most y, x.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F00F5D0",
+      "name": "Ground_WaterAt",
+      "conv": "fastcall",
+      "about": "(a place, where its height goes) Terrain_WaterAt of the world's ground.",
       "status": "replaced",
       "source": "manual"
     },
@@ -274,6 +330,13 @@
       "at": "0x6F01F510",
       "name": "Data_PickFolder",
       "about": "Which tables a map has: its war3map.w3i's set (1 custom: Custom_V1, 2 melee: none), else by whether it's a melee map; Custom_V0, Melee_V0 before The Frozen Throne.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F01F5A0",
+      "name": "Ground_Get",
+      "about": "The world's ground (0x6FAAE790), made if there's none.",
       "status": "replaced",
       "source": "manual"
     },
@@ -2051,6 +2114,14 @@
       "name": "Unit_MakeAbility",
       "conv": "fastcall",
       "about": "(unit, id; item or 0, 0, the item's slot): an ability made and added to a unit (pops 12).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F24F3E0",
+      "name": "Ground_HeightSeen",
+      "conv": "fastcall",
+      "about": "GetLocationZ's: Ground_HeightOver, or the water's over it.",
       "status": "replaced",
       "source": "manual"
     },
@@ -16048,6 +16119,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F4052D0",
+      "name": "Hashtables_HandleKind",
+      "conv": "thiscall",
+      "about": "(a table's number, the parent's key, the child's) the kind of the handle there: 1 an agent, 4 an image, 6 a fog state or a number.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F405540",
       "name": "Footprint_ByName",
       "about": "CPathingFootprint.cpp: a pathing texture by its name, else loaded.",
@@ -22864,6 +22943,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F73AC90",
+      "name": "Terrain_PlaceIsIn",
+      "conv": "thiscall",
+      "about": "(a place) whether it's on the map.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F73B1C0",
       "name": "Terrain_PieceLights",
       "conv": "stdcall",
@@ -22896,6 +22983,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F741760",
+      "name": "Terrain_FreeCover",
+      "conv": "thiscall",
+      "about": "(a cover) its texture let go, its flag 1 off. The number isn't looked at: one past the covers crashes.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F7418E0",
       "name": "Terrain_SetCoverOrigin",
       "conv": "thiscall",
@@ -22920,6 +23015,22 @@
       "source": "manual"
     },
     {
+      "at": "0x6F7419B0",
+      "name": "Terrain_SetCoverAboveWater",
+      "conv": "thiscall",
+      "about": "(a cover, whether) (flag 0x200).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F741A00",
+      "name": "Terrain_SetCoverWaterAlpha",
+      "conv": "thiscall",
+      "about": "(a cover, whether) (flag 0x400).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F741A50",
       "name": "Terrain_SetCoverColor",
       "conv": "thiscall",
@@ -22936,9 +23047,41 @@
       "source": "manual"
     },
     {
+      "at": "0x6F741B00",
+      "name": "Terrain_SetCoverRendered",
+      "conv": "thiscall",
+      "about": "(a cover, whether) (flag 0x20): drawn, it's off again.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F741B50",
+      "name": "Terrain_SetCoverAlways",
+      "conv": "thiscall",
+      "about": "(a cover, whether) (flag 0x40): drawn each frame.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F741C20",
+      "name": "Terrain_SetCoverType",
+      "conv": "thiscall",
+      "about": "(a cover, its type) (+0).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F741D10",
       "name": "Cover_Draw",
       "about": "One of the ground's pictures drawn (Gx_Vertices): its coordinates at +0x78, its places +0x68 or +0x58, its colours +0x88.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F742820",
+      "name": "Terrain_CellLayer",
+      "conv": "thiscall",
+      "about": "(a pathing cell's x, y) its point's layer of cliffs; -1 off the map.",
       "status": "replaced",
       "source": "manual"
     },
@@ -22969,6 +23112,14 @@
       "name": "Terrain_StepSplats",
       "conv": "fastcall",
       "about": "(the terrain) every splat a step on (UberSplat_Step).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F743D90",
+      "name": "Terrain_WaterFloats",
+      "conv": "thiscall",
+      "about": "How high over the water's height what floats is.",
       "status": "replaced",
       "source": "manual"
     },
@@ -23179,6 +23330,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F751060",
+      "name": "Terrain_DeformedBy",
+      "conv": "thiscall",
+      "about": "(a point) the deformations there now, summed.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F7518D0",
       "name": "Terrain_SetCoverSize",
       "conv": "thiscall",
@@ -23218,10 +23377,42 @@
       "source": "manual"
     },
     {
+      "at": "0x6F752470",
+      "name": "Terrain_HeightOfPoint",
+      "conv": "thiscall",
+      "about": "(a point's record, of what: as Terrain_PointHeight's)",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F752600",
+      "name": "Terrain_WaterOfPoint",
+      "conv": "thiscall",
+      "about": "(a point's record) 0 no water, 1 shallow, 2 deep (+0x31C: how deep that is).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F7526B0",
       "name": "Terrain_PointHasWater",
       "conv": "thiscall",
       "about": "(a point, which water, how deep) whether it's marked with water (its +0xC, 0x10) and the ground is lower than that under it.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F7527F0",
+      "name": "Terrain_WaterAt",
+      "conv": "thiscall",
+      "about": "(a place, where its height goes) whether the point nearest it has water.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F752940",
+      "name": "Terrain_WaterKindAt",
+      "conv": "thiscall",
+      "about": "(a place, where its height goes) Terrain_WaterOfPoint of the point nearest it.",
       "status": "replaced",
       "source": "manual"
     },
@@ -23337,6 +23528,22 @@
       "source": "manual"
     },
     {
+      "at": "0x6F763D50",
+      "name": "Terrain_HeightBetween",
+      "conv": "thiscall",
+      "about": "(a place, of what: as Terrain_PointHeight's) between its cell's four points.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F763F00",
+      "name": "Terrain_HeightAt",
+      "conv": "thiscall",
+      "about": "(a place, how: -1 as the ground is now, -2 without what deforms it now, -3 what fliers go by, else smoothed)",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F7686C0",
       "name": "Terrain_PlaceCliff",
       "conv": "thiscall",
@@ -23377,9 +23584,25 @@
       "source": "manual"
     },
     {
+      "at": "0x6F76D870",
+      "name": "Terrain_SetCoverTexture",
+      "conv": "thiscall",
+      "about": "(a cover, a path)",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F76DE70",
       "name": "Terrain_LayShadow",
       "about": "(a shadow's name, the place, on) its stamp, read once, laid or taken.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F76F420",
+      "name": "Terrain_NewCover",
+      "conv": "thiscall",
+      "about": "A cover on the ground made: its number.",
       "status": "replaced",
       "source": "manual"
     },
@@ -23987,6 +24210,13 @@
       "at": "0x6FAAE614",
       "name": "g_RandomEpsilon",
       "about": "2e-7: GetRandomReal's bounds nearer than this give the low one.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6FAAE790",
+      "name": "g_Ground",
+      "about": "The world's ground (CTerrain): +0xB4, 0xB8 its cells across and up, +0xE4 its points (0x1C each), +0x2C8 how many covers, +0x2CC theirs (0xA0 each), +0x30C whether there's water, +0x310 its records (0x17C each).",
       "status": "known",
       "source": "manual"
     },

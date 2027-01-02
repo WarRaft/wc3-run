@@ -726,7 +726,7 @@ unit takes another shape, in a save; gone with the ability.
 - **Lists** (`...ArrayField`): rawcodes' lists (units, buffs `'abuf'`, effects
   `'aeff'`) and models by their places from 0; `Add` at the end, `Remove` the
   first such one, false if there's none. Another field is a list of one: `Get`,
-  `Set` at 0, no `Add`. Neither Reforged nor UjAPI has a constant of these types.
+  `Set` at 0. Neither Reforged nor UjAPI has a constant of these types.
 - **`ABILITY_IF_LEVELS`**: from the level it has to 100; the new ones are as the
   last, a hero learns them. `ABILITY_IF_REQUIRED_LEVEL`,
   `ABILITY_IF_LEVEL_SKIP_REQUIREMENT` are what learning asks.
@@ -982,8 +982,7 @@ safe. What's set is saved.
   portrait and the clock are smaller and nearer the middle, the world has the
   whole window. The hero bar and the idle workers stay at the left edge. A frame
   the script has placed stays where it is. Black pictures (`BACKING`) are behind
-  the console's holes, the portrait's only with nobody in it. `BlzLockHUDScale`,
-  `BlzUnlockHUDScale` do nothing: 1.26a's options have no such setting.
+  the console's holes, the portrait's only with nobody in it.
 - `BlzEnableSelections(select, circles)` is 1.26a's `EnableSelect`; the two
   getters see that one's too. For one player only it's safe, as in 1.26a: what's
   let go is told to all games. `BlzEnableTargetIndicator(false)`: no arrows where
@@ -1231,14 +1230,14 @@ tests/maps/frame-events-net.sh`.
   and time): only those are ever deleted, none changed since.
 - **`ParseTags`** gives a text with its `<AHhb,DataA1>` worked out, as in a
   tooltip.
-- `BlzSetMinShadowCastingPointLightCount` keeps its number, nothing drawn by it:
-  whose lamps cast shadows is the player's settings.
-- Doing nothing, 1.26a having nothing for them (the log says so once):
-  `SetEnemyStartLocPrio`, `SetEnemyStartLocPrioCount` (in `config` too: players
-  start as without them), `BlzResetUnitTalents` (a
-  hero's skills stay), `SetCinematicAudio`, `BlzSetCinematicEnabledDE`,
-  `BlzStartRecording`, `BlzEndRecording`, `AutomationSetTestType`,
-  `AutomationTestStart`, `AutomationTestEnd`, `AutomationTestingFinished`.
+- Not there, 1.26a having nothing for them (no native is a stub: the linter
+  shows what isn't supported): `SetEnemyStartLocPrio`,
+  `SetEnemyStartLocPrioCount`, `BlzResetUnitTalents`, `SetCinematicAudio`,
+  `BlzSetCinematicEnabledDE`, `BlzStartRecording`, `BlzEndRecording`,
+  `Automation...`, `BlzLockHUDScale`, `BlzUnlockHUDScale`, a list of reals or
+  truths added to or taken from (`Blz[Add|Remove]Ability[Real|Boolean]Level...`),
+  `Blz[Set|Get]MinShadowCastingPointLightCount` (whose lamps cast shadows is the
+  player's settings).
 
 ### The water
 
@@ -1304,6 +1303,30 @@ nothing, 0. Everything is every player's the same, and saved.
   is told to nobody. After a wait `GetTriggerProjectile...` answer as before it.
 - `EnumProjectilesInRange`, `...InRect`: the filter, then the code, for each, in
   the order made; those standing and flying, the game's too.
+
+## Strings
+
+Two sets (`src/game/texts.rs`), never mixed; `string-bytes`, `string-characters` in
+`tests/maps`:
+
+| | by bytes | by characters |
+|---|---|---|
+| how long | `StringLength` (1.26a) | `StringCharLength` |
+| a part | `SubString` (1.26a) | `StringCharSubstring`, `StringCharAt` |
+| searched | `StringContains`, `StringFind`, `StringFindFirstOf`, `...FirstNotOf`, `...LastOf`, `...LastNotOf` | the same with `StringChar...` |
+| how many times | `StringOccurrences` | `StringCharOccurrences` |
+| changed | `StringReplace`, `StringInsert`, `StringReverse`, `StringTrim`, `...Left`, `...Right` | the same with `StringChar...` |
+| the case | `StringCase` (1.26a) | `StringCharCase` |
+| a character's number | | `StringCharCodeAt`, `StringFromCharCode` |
+| from one to the other | `StringByteToChar` | `StringCharToByte` |
+
+- Places are from 0, in the set's own unit, -1 for none; a part's end isn't in
+  it. A place off the string: a part is what there is of it, `StringInsert`
+  leaves the string, a number is -1.
+- A character is a code point of UTF-8 (an accent put over a letter is one of
+  its own). `StringReverse`, `StringFindFirstOf` of bytes break what isn't Latin.
+- `caseSensitive` false: the Latin letters' case by bytes, any alphabet's by
+  characters. What's given keeps its own.
 
 ## The game's reading of its files
 

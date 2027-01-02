@@ -1,0 +1,20 @@
+// UjAPI's strings searched and changed, any handle and a function in a hashtable (src/game/texts.rs), the same AngelScript run by ours and by UjAPI
+// (MAP=string-bytes tests/maps/reforged.sh).
+
+[project]
+game="/Volumes/TrascendSSD/Warcraft III (Vanilla)/Warcraft III 1.26a Full (EN)"
+
+[map]
+root=../features/map
+
+[code]
+sources=src
+
+[build]
+script=as
+out=build/string-bytes.w3x
+
+[build]
+name=ujapi
+script=as
+out=build/string-bytes-ujapi.w3x

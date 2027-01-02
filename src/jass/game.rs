@@ -133,7 +133,7 @@ const TABLES: u32 = 0x6F4C_34D0;
 const THREAD: u32 = 0x6F44_9D10;
 /// Ours after the game's in a save: "WC3J", then the bytes' count.
 const MAGIC: u32 = u32::from_le_bytes(*b"WC3J");
-const VERSION: u32 = 27;
+const VERSION: u32 = 28;
 /// The oldest read: 6 has no screen's transition, 7 no loading screen's
 /// key (players' saves of the releases before them).
 const OLDEST: u32 = 6;
@@ -1660,7 +1660,7 @@ fn restore(cpu: &mut dyn Cpu, version: u32, bytes: &[u8]) -> Result<usize, Strin
         let colours = crate::game::reforged_objects::load(cpu, &mut r, version < 21, version >= 26)?;
         crate::game::doodads::forget();
         crate::game::doodads::load_colours(cpu, colours);
-        crate::game::reforged_world::load(cpu, &mut r)?;
+        crate::game::reforged_world::load(cpu, &mut r, version < 28)?;
         crate::game::reforged_equipment::load(cpu, &mut r)?;
         crate::game::equipment_panel::load(cpu, &mut r)?;
         crate::game::reforged_water::load(cpu, &mut r)?;

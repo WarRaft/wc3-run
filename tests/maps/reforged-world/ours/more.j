@@ -55,17 +55,9 @@ library ReforgedWorldMore requires ReforgedLines
         call Pathing("made unwalkable", 900.0, 0.0)
         call KillDestructable(tree)
         call RemoveUnit(walker)
-        call Say("lamps at first", I2S(BlzGetMinShadowCastingPointLightCount()))
-        call BlzSetMinShadowCastingPointLightCount(-3)
-        call Say("lamps, less than none", I2S(BlzGetMinShadowCastingPointLightCount()))
-        call BlzSetMinShadowCastingPointLightCount(4)
-        call BlzSetCinematicEnabledDE(true)
-        call BlzSetCinematicEnabledDE(false)
         set u = CreateUnit(Player(0), 'Hpal', 0.0, 300.0, 270.0)
         call SelectHeroSkill(u, 'AHhb')
         set points = GetHeroSkillPoints(u)
-        call BlzResetUnitTalents(u)
-        call BlzResetUnitTalents(null)
         call Say("skills stay", I2S(points) + " " + I2S(GetHeroSkillPoints(u)) + " " + I2S(GetUnitAbilityLevel(u, 'AHhb')))
         call RemoveUnit(u)
         set u = null
@@ -92,7 +84,6 @@ library ReforgedWorldMore requires ReforgedLines
     endfunction
 
     function MoreAfter takes nothing returns nothing
-        call Say("lamps after", I2S(BlzGetMinShadowCastingPointLightCount()))
         call Pathing("made unwalkable, after", 900.0, 0.0)
         call Pathing("a farm, after", GetUnitX(farm), GetUnitY(farm))
     endfunction

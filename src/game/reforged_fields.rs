@@ -1249,11 +1249,6 @@ fn remove_text<const T: bool>(c: &mut Call) -> u64 {
     edit::<T>(c, Edit::Remove, |_, c| Some(argument(c, 3)))
 }
 
-/// No list of reals, of truths is there.
-fn no_list(_: &mut Call) -> u64 {
-    0
-}
-
 /// The cast time of its level.
 fn cast_time(c: &mut Call) -> u64 {
     let Some(a) = abilities::of_handle(c) else { return 0 };
@@ -1762,13 +1757,9 @@ pub const NATIVES: &[Native] = &[
     Native { name: "BlzSetAbilityIntegerLevelArrayField", signature: "(Hability;Habilityintegerlevelarrayfield;III)B", handler: set_array_number::<false> },
     Native { name: "BlzSetAbilityRealLevelArrayField", signature: "(Hability;Habilityreallevelarrayfield;IIR)B", handler: set_array_decimal::<false> },
     Native { name: "BlzSetAbilityStringLevelArrayField", signature: "(Hability;Habilitystringlevelarrayfield;IIS)B", handler: set_array_text::<false> },
-    Native { name: "BlzAddAbilityBooleanLevelArrayField", signature: "(Hability;Habilitybooleanlevelarrayfield;IB)B", handler: no_list },
     Native { name: "BlzAddAbilityIntegerLevelArrayField", signature: "(Hability;Habilityintegerlevelarrayfield;II)B", handler: add_number::<false> },
-    Native { name: "BlzAddAbilityRealLevelArrayField", signature: "(Hability;Habilityreallevelarrayfield;IR)B", handler: no_list },
     Native { name: "BlzAddAbilityStringLevelArrayField", signature: "(Hability;Habilitystringlevelarrayfield;IS)B", handler: add_text::<false> },
-    Native { name: "BlzRemoveAbilityBooleanLevelArrayField", signature: "(Hability;Habilitybooleanlevelarrayfield;IB)B", handler: no_list },
     Native { name: "BlzRemoveAbilityIntegerLevelArrayField", signature: "(Hability;Habilityintegerlevelarrayfield;II)B", handler: remove_number::<false> },
-    Native { name: "BlzRemoveAbilityRealLevelArrayField", signature: "(Hability;Habilityreallevelarrayfield;IR)B", handler: no_list },
     Native { name: "BlzRemoveAbilityStringLevelArrayField", signature: "(Hability;Habilitystringlevelarrayfield;IS)B", handler: remove_text::<false> },
     // UjAPI's.
     Native { name: "GetAbilityBooleanField", signature: "(Hability;Habilitybooleanfield;)B", handler: get_truth::<false, false> },
@@ -1795,13 +1786,9 @@ pub const NATIVES: &[Native] = &[
     Native { name: "SetAbilityIntegerLevelArrayField", signature: "(Hability;Habilityintegerlevelarrayfield;III)B", handler: set_array_number::<false> },
     Native { name: "SetAbilityRealLevelArrayField", signature: "(Hability;Habilityreallevelarrayfield;IIR)B", handler: set_array_decimal::<false> },
     Native { name: "SetAbilityStringLevelArrayField", signature: "(Hability;Habilitystringlevelarrayfield;IIS)B", handler: set_array_text::<false> },
-    Native { name: "AddAbilityBooleanLevelArrayField", signature: "(Hability;Habilitybooleanlevelarrayfield;IB)B", handler: no_list },
     Native { name: "AddAbilityIntegerLevelArrayField", signature: "(Hability;Habilityintegerlevelarrayfield;II)B", handler: add_number::<false> },
-    Native { name: "AddAbilityRealLevelArrayField", signature: "(Hability;Habilityreallevelarrayfield;IR)B", handler: no_list },
     Native { name: "AddAbilityStringLevelArrayField", signature: "(Hability;Habilitystringlevelarrayfield;IS)B", handler: add_text::<false> },
-    Native { name: "RemoveAbilityBooleanLevelArrayField", signature: "(Hability;Habilitybooleanlevelarrayfield;IB)B", handler: no_list },
     Native { name: "RemoveAbilityIntegerLevelArrayField", signature: "(Hability;Habilityintegerlevelarrayfield;II)B", handler: remove_number::<false> },
-    Native { name: "RemoveAbilityRealLevelArrayField", signature: "(Hability;Habilityreallevelarrayfield;IR)B", handler: no_list },
     Native { name: "RemoveAbilityStringLevelArrayField", signature: "(Hability;Habilitystringlevelarrayfield;IS)B", handler: remove_text::<false> },
     Native { name: "GetAbilityBaseBooleanFieldById", signature: "(IHabilitybooleanfield;)B", handler: get_truth::<true, false> },
     Native { name: "GetAbilityBaseIntegerFieldById", signature: "(IHabilityintegerfield;)I", handler: get_number::<true, false> },
@@ -1827,13 +1814,9 @@ pub const NATIVES: &[Native] = &[
     Native { name: "SetAbilityBaseIntegerLevelArrayFieldById", signature: "(IHabilityintegerlevelarrayfield;III)B", handler: set_array_number::<true> },
     Native { name: "SetAbilityBaseRealLevelArrayFieldById", signature: "(IHabilityreallevelarrayfield;IIR)B", handler: set_array_decimal::<true> },
     Native { name: "SetAbilityBaseStringLevelArrayFieldById", signature: "(IHabilitystringlevelarrayfield;IIS)B", handler: set_array_text::<true> },
-    Native { name: "AddAbilityBaseBooleanLevelArrayFieldById", signature: "(IHabilitybooleanlevelarrayfield;IB)B", handler: no_list },
     Native { name: "AddAbilityBaseIntegerLevelArrayFieldById", signature: "(IHabilityintegerlevelarrayfield;II)B", handler: add_number::<true> },
-    Native { name: "AddAbilityBaseRealLevelArrayFieldById", signature: "(IHabilityreallevelarrayfield;IR)B", handler: no_list },
     Native { name: "AddAbilityBaseStringLevelArrayFieldById", signature: "(IHabilitystringlevelarrayfield;IS)B", handler: add_text::<true> },
-    Native { name: "RemoveAbilityBaseBooleanLevelArrayFieldById", signature: "(IHabilitybooleanlevelarrayfield;IB)B", handler: no_list },
     Native { name: "RemoveAbilityBaseIntegerLevelArrayFieldById", signature: "(IHabilityintegerlevelarrayfield;II)B", handler: remove_number::<true> },
-    Native { name: "RemoveAbilityBaseRealLevelArrayFieldById", signature: "(IHabilityreallevelarrayfield;IR)B", handler: no_list },
     Native { name: "RemoveAbilityBaseStringLevelArrayFieldById", signature: "(IHabilitystringlevelarrayfield;IS)B", handler: remove_text::<true> },
     Native { name: "ResetAbilityFieldData", signature: "(Hability;)B", handler: reset_one },
     Native { name: "GetAbilityCastTime", signature: "(Hability;)R", handler: cast_time },

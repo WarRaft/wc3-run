@@ -36,7 +36,7 @@ void MakeE() { ea = Jass::AddSpecialEffect("units\\human\\Footman\\Footman.mdl",
 void In(float r) { Jass::EnumSpecialEffectsInRange(0.0f, 0.0f, r, nof, @Each); End("range " + Jass::R2S(r)); }
 void Rng() { In(0.0f); In(50.0f); In(99.0f); In(100.0f); In(101.0f); In(150.0f); In(200.0f); In(299.0f); In(301.0f); In(500.0f); In(601.0f); In(-5.0f); }
 void Flt() { Jass::EnumSpecialEffectsInRange(0.0f, 0.0f, 1000.0f, Jass::Filter(@Fil), @Each); End("filter"); }
-void Out() { B("enum", Jass::GetEnumSpecialEffect() == ee); B("filter", Jass::GetFilterSpecialEffect() == ee); B("trigger", Jass::GetTriggerSpecialEffect() == ee); End("out"); }
+void Out() { B("enum", Jass::GetEnumSpecialEffect() == ee); B("filter", Jass::GetFilterSpecialEffect() == ee); End("out"); }
 void Wid() { unit u = Jass::CreateUnit(me, 'hfoo', 20.0f, 0.0f, 0.0f); effect w = Jass::AddSpecialEffectTarget("units\\human\\Footman\\Footman.mdl", u, "origin"); Jass::EnumSpecialEffectsInRange(0.0f, 0.0f, 1000.0f, nof, @Each); B("w", w == ee); End("attached too"); }
 void EndedE() { Jass::DestroyEffect(eb); Jass::EnumSpecialEffectsInRange(0.0f, 0.0f, 1000.0f, nof, @Each); End("one gone"); }
 void Dup() { B("dup", Jass::IsBuffBarRenderDuplicates()); Jass::SetBuffBarRenderDuplicates(true); B("dup", Jass::IsBuffBarRenderDuplicates()); End("bar"); }

@@ -60,9 +60,7 @@ library ReforgedInterfaceMore requires ReforgedLines
         endloop
         call BlzFrameSetValue(follows, 5.0)
         call BlzSetHUDScale(75)
-        call BlzLockHUDScale()
         call SayR("the HUD's scale set", BlzGetHUDScale())
-        call BlzUnlockHUDScale()
     endfunction
 
     // After it: more lines, then where the areas are.

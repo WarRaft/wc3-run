@@ -6,7 +6,6 @@
 type framehandle extends agent
 type localframe extends framehandle
 type orderhandle extends agent
-type textfilehandle extends agent
 type camerahandle extends agent
 type originframetype extends handle
 type framepointtype extends handle
@@ -336,9 +335,7 @@ native SetPlayerRaceSkin takes player whichPlayer, racepreference whichRacePrefe
 native SkinManagerGetLocalPath takes string key returns string
 
 // Reforged's: an ability's fields.
-native BlzAddAbilityBooleanLevelArrayField takes ability whichAbility, abilitybooleanlevelarrayfield whichField, integer level, boolean value returns boolean
 native BlzAddAbilityIntegerLevelArrayField takes ability whichAbility, abilityintegerlevelarrayfield whichField, integer level, integer value returns boolean
-native BlzAddAbilityRealLevelArrayField takes ability whichAbility, abilityreallevelarrayfield whichField, integer level, real value returns boolean
 native BlzAddAbilityStringLevelArrayField takes ability whichAbility, abilitystringlevelarrayfield whichField, integer level, string value returns boolean
 native BlzGetAbilityBooleanField takes ability whichAbility, abilitybooleanfield whichField returns boolean
 native BlzGetAbilityBooleanLevelArrayField takes ability whichAbility, abilitybooleanlevelarrayfield whichField, integer level, integer index returns boolean
@@ -352,9 +349,7 @@ native BlzGetAbilityRealLevelField takes ability whichAbility, abilityreallevelf
 native BlzGetAbilityStringField takes ability whichAbility, abilitystringfield whichField returns string
 native BlzGetAbilityStringLevelArrayField takes ability whichAbility, abilitystringlevelarrayfield whichField, integer level, integer index returns string
 native BlzGetAbilityStringLevelField takes ability whichAbility, abilitystringlevelfield whichField, integer level returns string
-native BlzRemoveAbilityBooleanLevelArrayField takes ability whichAbility, abilitybooleanlevelarrayfield whichField, integer level, boolean value returns boolean
 native BlzRemoveAbilityIntegerLevelArrayField takes ability whichAbility, abilityintegerlevelarrayfield whichField, integer level, integer value returns boolean
-native BlzRemoveAbilityRealLevelArrayField takes ability whichAbility, abilityreallevelarrayfield whichField, integer level, real value returns boolean
 native BlzRemoveAbilityStringLevelArrayField takes ability whichAbility, abilitystringlevelarrayfield whichField, integer level, string value returns boolean
 native BlzSetAbilityBooleanField takes ability whichAbility, abilitybooleanfield whichField, boolean value returns boolean
 native BlzSetAbilityBooleanLevelArrayField takes ability whichAbility, abilitybooleanlevelarrayfield whichField, integer level, integer index, boolean value returns boolean
@@ -565,12 +560,10 @@ native BlzIsLocalClientActive takes nothing returns boolean
 native BlzIsSelectionCircleEnabled takes nothing returns boolean
 native BlzIsSelectionEnabled takes nothing returns boolean
 native BlzIsTargetIndicatorEnabled takes nothing returns boolean
-native BlzLockHUDScale takes nothing returns nothing
 native BlzPixelToFrameX takes integer pixelX returns real
 native BlzPixelToFrameY takes integer pixelY returns real
 native BlzSetHUDScale takes integer percentage returns nothing
 native BlzTextAreaFrameSetAutoScroll takes framehandle frame, boolean value returns nothing
-native BlzUnlockHUDScale takes nothing returns nothing
 native LoadFrameHandle takes hashtable table, integer parentKey, integer childKey returns framehandle
 native SaveFrameHandle takes hashtable table, integer parentKey, integer childKey, framehandle whichFrameHandle returns boolean
 native SetPortraitLight takes string portraitDNCFile returns nothing
@@ -625,16 +618,7 @@ native SetDoodadColor takes real x, real y, real radius, integer doodadID, boole
 native SetDoodadColorRect takes rect r, integer doodadID, playercolor whichColor returns nothing
 
 // Reforged's: the fog, saving, the rest.
-native AutomationSetTestType takes string testType returns nothing
-native AutomationTestEnd takes nothing returns nothing
-native AutomationTestStart takes string testName returns nothing
-native AutomationTestingFinished takes nothing returns nothing
-native BlzEndRecording takes nothing returns nothing
-native BlzGetMinShadowCastingPointLightCount takes nothing returns integer
 native BlzIsTerrainPathableEx takes real x, real y, pathingtype t returns boolean
-native BlzResetUnitTalents takes unit whichUnit returns nothing
-native BlzSetCinematicEnabledDE takes boolean enable returns nothing
-native BlzSetMinShadowCastingPointLightCount takes integer count returns nothing
 native BlzSetTerrainFogColor takes real red, real green, real blue returns nothing
 native BlzSetTerrainFogDensity takes real density returns nothing
 native BlzSetTerrainFogDrawOverSky takes boolean drawOverSky returns nothing
@@ -646,12 +630,8 @@ native BlzSetTerrainFogMaxLinearDensity takes real maxLinearDensity returns noth
 native BlzSetTerrainFogStyle takes fogstyle style returns nothing
 native BlzSetTerrainFogZEnd takes real ZEnd returns nothing
 native BlzSetTerrainFogZStart takes real zStart returns nothing
-native BlzStartRecording takes integer fps returns nothing
 constant native ParseTags takes string taggedString returns string
 native SaveGameCheckpoint takes string saveFileName, boolean showWindow returns nothing
-native SetCinematicAudio takes boolean cinematicAudio returns nothing
-native SetEnemyStartLocPrio takes integer whichStartLoc, integer prioSlotIndex, integer otherStartLocIndex, startlocprio priority returns nothing
-native SetEnemyStartLocPrioCount takes integer whichStartLoc, integer prioSlotCount returns nothing
 native SetMaxCheckpointSaves takes integer maxCheckpointSaves returns nothing
 native SetTerrainFogExV takes integer style, real zstart, real zend, real density, real heightStart, real heightEnd, real linearStart, real linearEnd, real red, real green, real blue returns nothing
 
@@ -1239,9 +1219,7 @@ native ItemRemoveAbilityById takes item whichItem, integer abilityTypeId returns
 native ItemRemoveAbilityByIdEx takes item whichItem, integer abilityTypeId, boolean checkDuplicates returns boolean
 
 // UjAPI's: the fields of an ability, of a type.
-native AddAbilityBooleanLevelArrayField takes ability whichAbility, abilitybooleanlevelarrayfield whichField, integer level, boolean value returns boolean
 native AddAbilityIntegerLevelArrayField takes ability whichAbility, abilityintegerlevelarrayfield whichField, integer level, integer value returns boolean
-native AddAbilityRealLevelArrayField takes ability whichAbility, abilityreallevelarrayfield whichField, integer level, real value returns boolean
 native AddAbilityStringLevelArrayField takes ability whichAbility, abilitystringlevelarrayfield whichField, integer level, string value returns boolean
 native CreateFrame takes string templateName, framehandle whichParent, integer priority, integer createContext returns framehandle
 native CreateFrameByType takes string frameType, string contextName, framehandle whichParent, string templateName, integer createContext returns framehandle
@@ -1311,9 +1289,7 @@ native QueueNeutralPointOrderById takes player whichPlayer, unit neutralStructur
 native QueueNeutralTargetOrderById takes player whichPlayer, unit neutralStructure, integer unitTypeId, widget target returns boolean
 native QueuePointOrderById takes unit whichUnit, integer orderId, real x, real y returns boolean
 native QueueTargetOrderById takes unit whichUnit, integer orderId, widget targetWidget returns boolean
-native RemoveAbilityBooleanLevelArrayField takes ability whichAbility, abilitybooleanlevelarrayfield whichField, integer level, boolean value returns boolean
 native RemoveAbilityIntegerLevelArrayField takes ability whichAbility, abilityintegerlevelarrayfield whichField, integer level, integer value returns boolean
-native RemoveAbilityRealLevelArrayField takes ability whichAbility, abilityreallevelarrayfield whichField, integer level, real value returns boolean
 native RemoveAbilityStringLevelArrayField takes ability whichAbility, abilitystringlevelarrayfield whichField, integer level, string value returns boolean
 native SendSyncData takes string prefix, string data returns boolean
 native SetAbilityBooleanField takes ability whichAbility, abilitybooleanfield whichField, boolean value returns boolean
@@ -1374,13 +1350,9 @@ native SetAbilityBaseBooleanLevelArrayFieldById takes integer abilityTypeId, abi
 native SetAbilityBaseIntegerLevelArrayFieldById takes integer abilityTypeId, abilityintegerlevelarrayfield whichField, integer level, integer index, integer value returns boolean
 native SetAbilityBaseRealLevelArrayFieldById takes integer abilityTypeId, abilityreallevelarrayfield whichField, integer level, integer index, real value returns boolean
 native SetAbilityBaseStringLevelArrayFieldById takes integer abilityTypeId, abilitystringlevelarrayfield whichField, integer level, integer index, string value returns boolean
-native AddAbilityBaseBooleanLevelArrayFieldById takes integer abilityTypeId, abilitybooleanlevelarrayfield whichField, integer level, boolean value returns boolean
 native AddAbilityBaseIntegerLevelArrayFieldById takes integer abilityTypeId, abilityintegerlevelarrayfield whichField, integer level, integer value returns boolean
-native AddAbilityBaseRealLevelArrayFieldById takes integer abilityTypeId, abilityreallevelarrayfield whichField, integer level, real value returns boolean
 native AddAbilityBaseStringLevelArrayFieldById takes integer abilityTypeId, abilitystringlevelarrayfield whichField, integer level, string value returns boolean
-native RemoveAbilityBaseBooleanLevelArrayFieldById takes integer abilityTypeId, abilitybooleanlevelarrayfield whichField, integer level, boolean value returns boolean
 native RemoveAbilityBaseIntegerLevelArrayFieldById takes integer abilityTypeId, abilityintegerlevelarrayfield whichField, integer level, integer value returns boolean
-native RemoveAbilityBaseRealLevelArrayFieldById takes integer abilityTypeId, abilityreallevelarrayfield whichField, integer level, real value returns boolean
 native RemoveAbilityBaseStringLevelArrayFieldById takes integer abilityTypeId, abilitystringlevelarrayfield whichField, integer level, string value returns boolean
 native ResetAbilityFieldData takes ability whichAbility returns boolean
 native GetAbilityCastTime takes ability whichAbility returns real
@@ -1439,38 +1411,6 @@ native IsBuffDispellable takes buff whichBuff returns boolean
 native SetBuffDispellable takes buff whichBuff, boolean isSet returns nothing
 native IsBuffBarRenderDuplicates takes nothing returns boolean
 native SetBuffBarRenderDuplicates takes boolean allow returns nothing
-native GetBuffBaseIntegerArrayFieldById takes integer buffTypeId, abilityintegerfield whichField, integer index returns integer
-native SetBuffBaseIntegerArrayFieldById takes integer buffTypeId, abilityintegerfield whichField, integer index, integer value returns boolean
-native AddBuffBaseIntegerArrayFieldById takes integer buffTypeId, abilityintegerfield whichField, integer value returns boolean
-native RemoveBuffBaseIntegerArrayFieldById takes integer buffTypeId, abilityintegerfield whichField, integer value returns boolean
-native GetBuffBaseBooleanArrayFieldById takes integer buffTypeId, abilitybooleanfield whichField, integer index returns boolean
-native SetBuffBaseBooleanArrayFieldById takes integer buffTypeId, abilitybooleanfield whichField, integer index, boolean value returns boolean
-native AddBuffBaseBooleanArrayFieldById takes integer buffTypeId, abilitybooleanfield whichField, boolean value returns boolean
-native RemoveBuffBaseBooleanArrayFieldById takes integer buffTypeId, abilitybooleanfield whichField, boolean value returns boolean
-native GetBuffBaseRealArrayFieldById takes integer buffTypeId, abilityrealfield whichField, integer index returns real
-native SetBuffBaseRealArrayFieldById takes integer buffTypeId, abilityrealfield whichField, integer index, real value returns boolean
-native AddBuffBaseRealArrayFieldById takes integer buffTypeId, abilityrealfield whichField, real value returns boolean
-native RemoveBuffBaseRealArrayFieldById takes integer buffTypeId, abilityrealfield whichField, real value returns boolean
-native GetBuffBaseStringArrayFieldById takes integer buffTypeId, abilitystringfield whichField, integer index returns string
-native SetBuffBaseStringArrayFieldById takes integer buffTypeId, abilitystringfield whichField, integer index, string value returns boolean
-native AddBuffBaseStringArrayFieldById takes integer buffTypeId, abilitystringfield whichField, string value returns boolean
-native RemoveBuffBaseStringArrayFieldById takes integer buffTypeId, abilitystringfield whichField, string value returns boolean
-native GetBuffIntegerArrayField takes buff whichBuff, abilityintegerfield whichField, integer index returns integer
-native SetBuffIntegerArrayField takes buff whichBuff, abilityintegerfield whichField, integer index, integer value returns boolean
-native AddBuffIntegerArrayField takes buff whichBuff, abilityintegerfield whichField, integer value returns boolean
-native RemoveBuffIntegerArrayField takes buff whichBuff, abilityintegerfield whichField, integer value returns boolean
-native GetBuffBooleanArrayField takes buff whichBuff, abilitybooleanfield whichField, integer index returns boolean
-native SetBuffBooleanArrayField takes buff whichBuff, abilitybooleanfield whichField, integer index, boolean value returns boolean
-native AddBuffBooleanArrayField takes buff whichBuff, abilitybooleanfield whichField, boolean value returns boolean
-native RemoveBuffBooleanArrayField takes buff whichBuff, abilitybooleanfield whichField, boolean value returns boolean
-native GetBuffRealArrayField takes buff whichBuff, abilityrealfield whichField, integer index returns real
-native SetBuffRealArrayField takes buff whichBuff, abilityrealfield whichField, integer index, real value returns boolean
-native AddBuffRealArrayField takes buff whichBuff, abilityrealfield whichField, real value returns boolean
-native RemoveBuffRealArrayField takes buff whichBuff, abilityrealfield whichField, real value returns boolean
-native GetBuffStringArrayField takes buff whichBuff, abilitystringfield whichField, integer index returns string
-native SetBuffStringArrayField takes buff whichBuff, abilitystringfield whichField, integer index, string value returns boolean
-native AddBuffStringArrayField takes buff whichBuff, abilitystringfield whichField, string value returns boolean
-native RemoveBuffStringArrayField takes buff whichBuff, abilitystringfield whichField, string value returns boolean
 native GetTriggerBuff takes nothing returns buff
 native GetTriggerBuffTarget takes nothing returns unit
 native GetSpellTargetBuff takes nothing returns buff
@@ -1592,7 +1532,6 @@ native SetTriggerItemAllowMoveSlot takes boolean isMove returns nothing
 native SetTriggerItemAllowStack takes boolean isStack returns nothing
 native GetFilterSpecialEffect takes nothing returns effect
 native GetEnumSpecialEffect takes nothing returns effect
-native GetTriggerSpecialEffect takes nothing returns effect
 native EnumSpecialEffectsInRange takes real x, real y, real radius, boolexpr filter, code handlerFunc returns nothing
 
 // UjAPI's: illusions.
@@ -2143,9 +2082,6 @@ native OrderGetId takes orderhandle whichOrder returns integer
 native OrderGetTargetX takes orderhandle whichOrder returns real
 native OrderGetTargetY takes orderhandle whichOrder returns real
 native OrderGetTargetLoc takes orderhandle whichOrder returns location
-native OrderGetSourceX takes orderhandle whichOrder returns real
-native OrderGetSourceY takes orderhandle whichOrder returns real
-native OrderGetSourceLoc takes orderhandle whichOrder returns location
 native OrderGetTarget takes orderhandle whichOrder returns widget
 native OrderGetTargetDestructable takes orderhandle whichOrder returns destructable
 native OrderGetTargetItem takes orderhandle whichOrder returns item
@@ -4608,11 +4544,6 @@ native GetTriggerPlayerMouseWorldZ takes nothing returns real
 native GetTriggerPlayerMouseScreenX takes nothing returns real
 native GetTriggerPlayerMouseScreenY takes nothing returns real
 
-// UjAPI's of its guard against hacks: there's none here (src/game/triggers.rs).
-native GetTriggerHackId takes nothing returns integer
-native GetTriggerHackType takes nothing returns integer
-native GetTriggerHackLine takes nothing returns integer
-
 // UjAPI's of units' and abilities' events (src/game/unit_events.rs).
 native GetTriggerAbilityPreviousLevel takes nothing returns integer
 
@@ -4655,6 +4586,89 @@ native SetDestructableBlighted takes destructable whichDestructable, boolean fla
 native GetDestructableStringField takes destructable whichDestructable, destructablestringfield whichField returns string
 native SetDestructableStringField takes destructable whichDestructable, destructablestringfield whichField, string value returns boolean
 native EnumDestructablesInRange takes real x, real y, real radius, boolexpr filter, code handlerFunc returns nothing
+
+// UjAPI's of strings, by bytes as StringLength and SubString (src/game/texts.rs).
+native StringContains takes string s, string whichString, boolean caseSensitive returns boolean
+native StringFind takes string s, string whichString, boolean caseSensitive returns integer
+native StringFindFirstOf takes string s, string whichString, boolean caseSensitive returns integer
+native StringFindFirstNotOf takes string s, string whichString, boolean caseSensitive returns integer
+native StringFindLastOf takes string s, string whichString, boolean caseSensitive returns integer
+native StringFindLastNotOf takes string s, string whichString, boolean caseSensitive returns integer
+native StringOccurrences takes string s, string whichString, boolean caseSensitive returns integer
+native StringTrimLeft takes string s, boolean caseSensitive returns string
+native StringTrimRight takes string s, boolean caseSensitive returns string
+native StringTrim takes string s, boolean caseSensitive returns string
+native StringReverse takes string s, boolean caseSensitive returns string
+native StringReplace takes string s, string whichString, string replaceWith, boolean caseSensitive returns string
+native StringInsert takes string s, string whichString, integer whichPosition, boolean caseSensitive returns string
+
+// Strings by characters: places are characters', the case any alphabet's (src/game/texts.rs).
+native StringCharLength takes string s returns integer
+native StringCharAt takes string s, integer charIndex returns string
+native StringCharSubstring takes string s, integer charStart, integer charEnd returns string
+native StringCharContains takes string s, string whichString, boolean caseSensitive returns boolean
+native StringCharFind takes string s, string whichString, boolean caseSensitive returns integer
+native StringCharFindFirstOf takes string s, string whichChars, boolean caseSensitive returns integer
+native StringCharFindFirstNotOf takes string s, string whichChars, boolean caseSensitive returns integer
+native StringCharFindLastOf takes string s, string whichChars, boolean caseSensitive returns integer
+native StringCharFindLastNotOf takes string s, string whichChars, boolean caseSensitive returns integer
+native StringCharOccurrences takes string s, string whichString, boolean caseSensitive returns integer
+native StringCharTrimLeft takes string s returns string
+native StringCharTrimRight takes string s returns string
+native StringCharTrim takes string s returns string
+native StringCharReverse takes string s returns string
+native StringCharReplace takes string s, string whichString, string replaceWith, boolean caseSensitive returns string
+native StringCharInsert takes string s, string whichString, integer charIndex returns string
+native StringCharCase takes string s, boolean upper returns string
+native StringCharCodeAt takes string s, integer charIndex returns integer
+native StringFromCharCode takes integer charCode returns string
+native StringCharToByte takes string s, integer charIndex returns integer
+native StringByteToChar takes string s, integer byteIndex returns integer
+
+// UjAPI's: a hashtable's other values (src/game/table_values.rs).
+native SaveHandle takes hashtable whichHashtable, integer parentKey, integer childKey, handle whichHandle returns boolean
+native LoadHandle takes hashtable whichHashtable, integer parentKey, integer childKey returns handle
+native SaveAttackTypeHandle takes hashtable whichHashtable, integer parentKey, integer childKey, attacktype whichAttackType returns boolean
+native LoadAttackTypeHandle takes hashtable whichHashtable, integer parentKey, integer childKey returns attacktype
+native SaveDamageTypeHandle takes hashtable whichHashtable, integer parentKey, integer childKey, damagetype whichDamageType returns boolean
+native LoadDamageTypeHandle takes hashtable whichHashtable, integer parentKey, integer childKey returns damagetype
+native SaveWeaponTypeHandle takes hashtable whichHashtable, integer parentKey, integer childKey, weapontype whichWeaponType returns boolean
+native LoadWeaponTypeHandle takes hashtable whichHashtable, integer parentKey, integer childKey returns weapontype
+native SaveCode takes hashtable whichHashtable, integer parentKey, integer childKey, code whichCode returns boolean
+native LoadCode takes hashtable whichHashtable, integer parentKey, integer childKey returns code
+
+// UjAPI's: the pictures on the ground (src/game/ground_images.rs).
+native CreateImageSimple takes string file, real sizeX, real sizeY, real posX, real posY, real posZ, integer imageType returns image
+native GetImageType takes image whichImage returns integer
+native GetImageX takes image whichImage returns real
+native SetImageX takes image whichImage, real sizeX returns nothing
+native GetImageY takes image whichImage returns real
+native SetImageY takes image whichImage, real sizeY returns nothing
+native GetImageZ takes image whichImage returns real
+native SetImageZ takes image whichImage, real sizeZ returns nothing
+native GetImagePositionLoc takes image whichImage returns location
+native SetImagePositionLoc takes image whichImage, location whichLocation returns nothing
+native GetImageScreenX takes image whichImage returns real
+native GetImageScreenY takes image whichImage returns real
+native GetImageOriginX takes image whichImage returns real
+native SetImageOriginX takes image whichImage, real originX returns nothing
+native GetImageOriginY takes image whichImage returns real
+native SetImageOriginY takes image whichImage, real originY returns nothing
+native SetImageOrigin takes image whichImage, real origin returns nothing
+native SetImageOriginEx takes image whichImage, real originX, real originY returns nothing
+native GetImageSizeX takes image whichImage returns real
+native SetImageSizeX takes image whichImage, real sizeX returns nothing
+native GetImageSizeY takes image whichImage returns real
+native SetImageSizeY takes image whichImage, real sizeY returns nothing
+native SetImageSize takes image whichImage, real size returns nothing
+native SetImageSizeEx takes image whichImage, real sizeX, real sizeY returns nothing
+native GetImageColour takes image whichImage returns integer
+native IsImageRenderAlways takes image whichImage returns boolean
+native IsImageRenderAboveWater takes image whichImage returns boolean
+native IsImageVisible takes image whichImage returns boolean
+native GetImageConstantHeight takes image whichImage returns real
+native GetImageTexture takes image whichImage returns string
+native SetImageTexture takes image whichImage, string imagePath returns nothing
 
 // UjAPI's of fog modifiers (src/game/fog_modifiers.rs).
 native FogUpdate takes nothing returns nothing
@@ -4701,20 +4715,3 @@ native WorldToMinimapY takes real x, real y, real z returns real
 native MinimapToWorldX takes real x, real y returns real
 native MinimapToWorldY takes real x, real y returns real
 native MinimapToWorldZ takes real x, real y returns real
-
-// UjAPI's of text files: they do nothing, no file is read nor written (src/game/text_files.rs).
-native TextFileOpen takes string filePath returns textfilehandle
-native TextFileExists takes string filePath returns boolean
-native TextFileGetSizeByPath takes string filePath returns integer
-native TextFileGetSize takes textfilehandle whichTextFile returns integer
-native TextFileGetPath takes textfilehandle whichTextFile returns string
-native TextFileClose takes textfilehandle whichTextFile returns nothing
-native TextFileClear takes textfilehandle whichTextFile returns nothing
-native TextFileDelete takes textfilehandle whichTextFile returns nothing
-native TextFileCountLines takes textfilehandle whichTextFile returns integer
-native TextFileReadLine takes textfilehandle whichTextFile, integer lineNumber returns string
-native TextFileReadAllLines takes textfilehandle whichTextFile returns string
-native TextFileRead takes textfilehandle whichTextFile returns string
-native TextFileWriteLine takes textfilehandle whichTextFile, string text returns nothing
-native SaveTextFileHandle takes hashtable whichHashtable, integer parentKey, integer childKey, textfilehandle whichFile returns boolean
-native LoadTextFileHandle takes hashtable whichHashtable, integer parentKey, integer childKey returns textfilehandle

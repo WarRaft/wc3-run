@@ -300,10 +300,6 @@ pub const NATIVES: &[Native] = &[
     Native { name: "TriggerRemoveEvent", signature: "(Htrigger;Hevent;)V", handler: remove_event },
     Native { name: "TriggerClearEvents", signature: "(Htrigger;)V", handler: |c| clear(c, false) },
     Native { name: "TriggerClear", signature: "(Htrigger;)V", handler: |c| clear(c, true) },
-    // (UjAPI's guard against hacks: there's none here, a map is in its sandbox.)
-    Native { name: "GetTriggerHackId", signature: "()I", handler: |_| 0 },
-    Native { name: "GetTriggerHackType", signature: "()I", handler: |_| 0 },
-    Native { name: "GetTriggerHackLine", signature: "()I", handler: |_| 0 },
     Native { name: "TimerGetCallback", signature: "(Htimer;)C", handler: callback },
     Native { name: "TimerSetCallback", signature: "(Htimer;C)V", handler: set_callback },
 ];
