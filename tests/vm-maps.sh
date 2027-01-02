@@ -51,7 +51,7 @@ COPYFILE_DISABLE=1 tar -C "$to" -cf - . | ssh -o BatchMode=yes -o LogLevel=ERROR
 play_windows() {
     cat > "$to/run.ps1" <<P
 Set-Location C:\Games\vm-maps
-\$env:WC3RUN_BACKGROUND='1'; \$env:WC3RUN_ACTIVE='1'; \$env:WC3RUN_DESYNC='1'; \$env:WC3RUN_SIZE='1024x768'; \$env:RUST_LOG='wc3_run=info'
+\$env:WC3RUN_BACKGROUND='1'; \$env:WC3RUN_PRELOAD='1'; \$env:WC3RUN_ACTIVE='1'; \$env:WC3RUN_DESYNC='1'; \$env:WC3RUN_SIZE='1024x768'; \$env:RUST_LOG='wc3_run=info'
 if ('$3' -ne '-') { \$env:WC3RUN_SCRIPT = (Get-Content -Raw '$3').Trim() }
 \$p = Start-Process -PassThru -NoNewWindow -FilePath 'C:\Games\vm-maps\\$name' -ArgumentList '$sub "C:\Games\WC3\War3.exe" -window -loadfile "$2"' -RedirectStandardError '$1.log' -RedirectStandardOutput '$1.out'
 \$null = \$p.Handle
@@ -73,7 +73,7 @@ fi
 play_linux() {
     cat > "$to/run.sh" <<P
 cd ~/vm-maps
-export WC3RUN_BACKGROUND=1 WC3RUN_ACTIVE=1 WC3RUN_DESYNC=1 WC3RUN_SIZE=1024x768 WC3RUN_MSAA=1 WC3RUN_ANISO=1 WC3RUN_SHADOWS=0 WC3RUN_SSAO=0 WC3RUN_CONTACT=0 WC3RUN_REFLECTIONS=0 RUST_LOG=wc3_run=info WGPU_BACKEND=${BACKEND:-vulkan} XDG_RUNTIME_DIR=/run/user/1000 $screen
+export WC3RUN_BACKGROUND=1 WC3RUN_PRELOAD=1 WC3RUN_ACTIVE=1 WC3RUN_DESYNC=1 WC3RUN_SIZE=1024x768 WC3RUN_MSAA=1 WC3RUN_ANISO=1 WC3RUN_SHADOWS=0 WC3RUN_SSAO=0 WC3RUN_CONTACT=0 WC3RUN_REFLECTIONS=0 RUST_LOG=wc3_run=info WGPU_BACKEND=${BACKEND:-vulkan} XDG_RUNTIME_DIR=/run/user/1000 $screen
 [ '$3' = - ] || export WC3RUN_SCRIPT="\$(cat '$3')"
 ./$name $sub ~/Games/WC3/War3.exe -window -loadfile '$2' > '$1.log' 2>&1 < /dev/null &
 p=\$! i=0

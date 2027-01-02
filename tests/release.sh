@@ -6,3 +6,5 @@ release_of() {
 }
 # The tests' game out of sight, on nobody's screen (WC3RUN_BACKGROUND=0 shows it).
 export WC3RUN_BACKGROUND="${WC3RUN_BACKGROUND:-1}"
+# What the tests' maps found is told by Preload files: written by this key only.
+export WC3RUN_PRELOAD=1

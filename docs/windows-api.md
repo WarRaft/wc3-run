@@ -86,7 +86,8 @@ source file's `//!` comment has its own details; here is what spans them.
   that makes, moves or deletes a file): only in the game's folder and in
   drive C's, never on `Z:`, never a program, a library or an archive (by
   the extension). A map names files too. `PreloadGenEnd`
-  (`game/preload.rs`) is narrower: texts only (`.txt`, `.pld`, `.ini`,
+  (`game/preload.rs`) writes only with `WC3RUN_PRELOAD=1`: without it the map
+  goes on, no file is made. With it it's narrower: texts only (`.txt`, `.pld`, `.ini`,
   `.log`, `.sav`, `.dat`, `.csv`, `.json`, none). In the original it writes
   any name, and Miles loads every `.mix`, `.asi`, `.m3d`, `.flt` in the
   game's folder: a map's own code at the next start. Our Miles loads none.
@@ -174,6 +175,7 @@ source file's `//!` comment has its own details; here is what spans them.
 | `WC3RUN_SCRIPT=<when>:<action>;...` | input as the host window gives it (below) |
 | `WC3RUN_ACTIVE=1` | the game never told it's in the background (a terminal keeps the focus) |
 | `WC3RUN_BACKGROUND=1` | out of sight: no window, Dock icon or sound, focus and mouse left alone, `WC3RUN_ACTIVE` with it; `shot` works |
+| `WC3RUN_PRELOAD=1` | `PreloadGenEnd` writes its file (our tests' maps tell by it); without it a map writes none |
 | `WC3RUN_WATER_STILL=1` | the water's picture and ripples held: two runs' pictures compared to the byte (`tests/maps/reforged-water/shots.sh`) |
 | `WC3RUN_FPS=1` | frames a second, and the main thread's `Sleep`s (asked, slept) |
 | `WC3RUN_GLCHECK=1`, `WC3RUN_TEXLOG=1`, `WC3RUN_DRAWLOG=<texture>` | the OpenGL reference (`WC3RUN_RENDERER=gl`): errors after draws, texture uploads, the whole state when that texture is drawn |
