@@ -170,8 +170,7 @@ const MISSILE_HIT: u32 = 0x6F2B_ECB0;
 const ARTILLERY_HIT: u32 = 0x6F2B_E2D0;
 
 /// A sprite's: its methods (as `reforged_effects` has them), its scale,
-/// colour, speed, its flags (its layers: 7 shown), its model's file; its
-/// animation by its number (fastcall: which; 0; on the FPU).
+/// colour, speed, its flags (its layers: 7 shown), its model's file.
 const M_COLORS: u32 = 0x14;
 const M_AXES: u32 = 0x18;
 const M_SCALE: u32 = 0x24;
@@ -186,7 +185,6 @@ const M_FILE: u32 = 0x14;
 const SHOWN: u32 = 7;
 const LAYERS: u32 = 0x6F4D_3200;
 const SET_COLOR: u32 = 0x6F4D_3220;
-const ANIMATE_BY_NUMBER: u32 = 0x6F4D_7C00;
 const PLAYER_COLOR: u32 = 0x6F26_B890;
 
 /// The script's state, an object of a handle, a handle of an object
@@ -1388,43 +1386,6 @@ fn set_model_ex(c: &mut Call) -> u64 {
     0
 }
 
-/// By a text's words, as SetUnitAnimation's.
-fn animate(c: &mut Call, how: u32) -> u64 {
-    let Some(s) = projectile(c).and_then(sprite) else { return 0 };
-    let text = c.arg(1);
-    let text = super::frames::text(c.cpu, text);
-    let words = super::reforged_units::words(c.cpu, &text);
-    if !words.is_empty() {
-        room(words.len() as u32, |at| {
-            words.iter().zip(0..).for_each(|(&w, i)| wr(at + i * 4, w));
-            super::reforged_effects::begin(c.cpu, &[s, at, words.len() as u32, how]);
-        });
-    }
-    0
-}
-
-fn set_animation(c: &mut Call) -> u64 {
-    animate(c, 0)
-}
-
-fn queue_animation(c: &mut Call) -> u64 {
-    animate(c, 2)
-}
-
-/// As SetUnitAnimationWithRarity's: the least rare, the most.
-fn set_animation_with_rarity(c: &mut Call) -> u64 {
-    let how = if c.arg(2) == 1 { 0x20 } else { 0x10 };
-    animate(c, how)
-}
-
-fn set_animation_by_number(c: &mut Call) -> u64 {
-    let which = c.arg(1);
-    if let Some(s) = projectile(c).and_then(sprite).filter(|s| rd(s + S_INSTANCE) != 0) {
-        on_fpu(c.cpu, ANIMATE_BY_NUMBER, s, which, [0; 4]);
-    }
-    0
-}
-
 // Whose it is, where it goes.
 
 fn source_of(c: &mut Call) -> u64 {
@@ -2094,10 +2055,6 @@ pub const NATIVES: &[Native] = &[
     Native { name: "GetProjectileModel", signature: "(Hprojectile;)S", handler: model_of },
     Native { name: "SetProjectileModel", signature: "(Hprojectile;S)V", handler: set_model_of },
     Native { name: "SetProjectileModelEx", signature: "(Hprojectile;SI)V", handler: set_model_ex },
-    Native { name: "SetProjectileAnimationWithRarity", signature: "(Hprojectile;SHraritycontrol;)V", handler: set_animation_with_rarity },
-    Native { name: "SetProjectileAnimationByIndex", signature: "(Hprojectile;I)V", handler: set_animation_by_number },
-    Native { name: "SetProjectileAnimation", signature: "(Hprojectile;S)V", handler: set_animation },
-    Native { name: "QueueProjectileAnimation", signature: "(Hprojectile;S)V", handler: queue_animation },
     Native { name: "GetProjectileSource", signature: "(Hprojectile;)Hunit;", handler: source_of },
     Native { name: "SetProjectileSource", signature: "(Hprojectile;Hunit;)V", handler: set_source_of },
     Native { name: "GetProjectileSourceAbility", signature: "(Hprojectile;)Hability;", handler: source_ability },

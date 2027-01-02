@@ -1455,6 +1455,14 @@ macro_rules! looks {
             "Get" "Model" ("H" $type ";") "S" model::<$w>;
             "Set" "Model" ("H" $type ";" "S") "V" set_model::<$w>;
             "Set" "ModelEx" ("H" $type ";" "SI") "V" set_model_ex::<$w>;
+        }
+    };
+}
+
+/// What it plays.
+macro_rules! animated {
+    ($name:literal, $type:literal, $w:ident) => {
+        place! { $name, $type,
             "Get" "CurrentAnimationId" ("H" $type ";") "I" animation::<$w>;
             "Get" "CurrentAnimationName" ("H" $type ";") "S" animation_name::<$w>;
             "Set" "AnimationWithRarityByIndex" ("H" $type ";" "IHraritycontrol;") "V" set_animation_by_index::<$w>;
@@ -1544,7 +1552,10 @@ pub const NATIVES: &[&[Native]] = &[
     screened!("Projectile", "projectile", PROJECTILE),
     screened!("Sprite", "sprite", SPRITE),
     looks!("Sprite", "sprite", SPRITE),
+    animated!("Projectile", "projectile", PROJECTILE),
+    animated!("Sprite", "sprite", SPRITE),
     looks!("FrameSprite", "framehandle", FRAME),
+    animated!("FrameSprite", "framehandle", FRAME),
 ];
 
 #[cfg(test)]

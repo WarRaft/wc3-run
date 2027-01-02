@@ -46,7 +46,7 @@ Reforged's natives are by UjAPI's names too (`SAME`, `SAME_AS` in `src/game/jvm.
 | a unit's weapons by index, armour, speed, growth, items, hero's part; `ReviveUnit`; widgets; `IsUnitPlaceableAtById`; time stamps, the fog's and pathing's beats | `unit_stats.rs` | `unit-stats` | below |
 | a unit's states, what it's kept from doing, its orders' target, timed life, rally point, killer; the selection; construction, upgrade, training, research | `unit_work.rs` | `unit-work` | below |
 | how a unit takes and gives items, what resists magic, what it gathers, its attack's timers, attacks with no order, its way of going, its orders' list, its type changed | `unit_ways.rs` | `unit-ways` | below |
-| sprites: a unit's, item's, destructable's, effect's, projectile's, frame's; made and attached ones; their flags | `sprites.rs` | `sprites` | below |
+| sprites: a unit's, item's, destructable's, effect's, projectile's, frame's; made and attached ones; their flags; a projectile's animations | `sprites.rs` | `sprites` | below |
 | a model's textures, materials, replaceables, its points' places (`Get...ModelObjectX`) | `model_parts.rs`, `bones.rs` | `sprites` | below |
 | a unit's portrait, images on the ground, splat, standing by the slope; ghosted, revealed, hidden, not detected, selectable, targetable; what its attributes and items add; what's under the mouse | `unit_looks.rs` | `unit-looks` | below |
 | a unit's type's fields by its rawcode (`...BaseFieldById`), its points | `type_fields.rs` | `unit-looks` | below |
@@ -253,7 +253,6 @@ most.
 - **A queue of orders** is as given (its: put by the orders' numbers, some
   lost); reversed, removed from: as its list. `UnitRemoveOrderByIndex` 0 ends
   the current one (its falls under our emulator).
-- **`GetUnitMagicResistByType`** isn't made: its is always 0.
 
 - **Sprites.** All of `SetSpriteOrientation`, `..Ex`, `ResetSpriteMatrix` work
   (its: nothing); angles set one by one don't drift; the matrix's sizes are its
@@ -441,8 +440,8 @@ player until `SyncSelections`.
 
 ## Left
 
-302 not here, 186 of them never to be made (below); the other 116:
-projectiles 8, frames and lists of them 6, the minimap's ping, the window and
+294 not here, 187 of them never to be made (below); the other 107:
+frames and lists of them 6, the minimap's ping, the window and
 the mouse, messages, the game's
 constants and limits, sounds replaced, time, the rest. `jvm.j` hasn't them: the
 linter shows each, the build names it. Nothing is a stub.
@@ -468,6 +467,7 @@ Not to be made:
 - A second way from a player to the game: a hashtable's values synced
   (`SyncSaved...`, `GetSyncSaved...`,
   `TriggerRegisterPlayerHashtableDataSyncEvent`). The one is `BlzSendSyncData`.
+- What gives always 0 in it: `GetUnitMagicResistByType`.
 - Text files (`TextFile...`, `SaveTextFileHandle`, `LoadTextFileHandle`): a map
   writes nothing to the disk; what it keeps between games is to be on the server.
 - The guard against hacks (`AntiHack...`, `GetTriggerHack...`): the player's

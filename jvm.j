@@ -1601,6 +1601,15 @@ native SetProjectileAnimationWithRarity takes projectile whichProjectile, string
 native SetProjectileAnimationByIndex takes projectile whichProjectile, integer animIndex returns nothing
 native SetProjectileAnimation takes projectile whichProjectile, string animationName returns nothing
 native QueueProjectileAnimation takes projectile whichProjectile, string animationName returns nothing
+native QueueProjectileAnimationByIndex takes projectile whichProjectile, integer animIndex returns nothing
+native SetProjectileAnimationWithRarityByIndex takes projectile whichProjectile, integer animIndex, raritycontrol rarity returns nothing
+// What it plays and how far that is (0 to 1): this player's screen's, not the same for all.
+native GetProjectileCurrentAnimationId takes projectile whichProjectile returns integer
+native GetProjectileCurrentAnimationName takes projectile whichProjectile returns string
+native GetProjectileAnimationOffsetPercent takes projectile whichProjectile returns real
+native SetProjectileAnimationOffsetPercent takes projectile whichProjectile, real percent returns nothing
+native IsProjectileAnimationFrozen takes projectile whichProjectile returns boolean
+native SetProjectileAnimationFrozen takes projectile whichProjectile, boolean isFreeze returns nothing
 native GetProjectileSource takes projectile whichProjectile returns unit
 native SetProjectileSource takes projectile whichProjectile, unit whichUnit returns nothing
 native GetProjectileSourceAbility takes projectile whichProjectile returns ability

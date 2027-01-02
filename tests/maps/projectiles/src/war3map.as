@@ -102,6 +102,23 @@ void Made() {
     Jass::LaunchProjectile(p); Jass::LaunchProjectileTarget(p, foot); Jass::LaunchProjectileTarget(none, foot); Jass::LaunchProjectileAt(none, 0, 0, 0); Jass::SetProjectileModel(p, "x.mdl"); Jass::SetProjectileYaw(none, 1);
     Line("an event's, with none told: " + (Jass::GetTriggerProjectile() == nil) + (Jass::GetTriggerProjectileSource() == nil) + (Jass::GetTriggerProjectileTarget() == nil) + (Jass::GetFilterProjectile() == nil) + (Jass::GetEnumProjectile() == nil));
 }
+void Plays(const string &in w, projectile p) { Line(w + ": " + Jass::GetProjectileCurrentAnimationId(p) + " \"" + Jass::GetProjectileCurrentAnimationName(p) + "\" " + R(Jass::GetProjectileAnimationOffsetPercent(p)) + " " + Jass::IsProjectileAnimationFrozen(p)); }
+projectile played;
+void Animations() {
+    projectile p = Jass::CreateProjectile('B-Mi', 0, 600, 100, 45);
+    Plays("no model's", p); Jass::SetProjectileAnimationByIndex(p, 1); Jass::SetProjectileAnimationOffsetPercent(p, 0.5f); Jass::QueueProjectileAnimationByIndex(p, 1); Plays("no model's, set", p);
+    Jass::SetProjectileModel(p, "Abilities\\Weapons\\FireBallMissile\\FireBallMissile.mdl"); Jass::SetProjectileAnimationFrozen(p, true);
+    for (int i = 0; i < 4; i++) { Jass::SetProjectileAnimationByIndex(p, i); Plays("number " + i, p); }
+    Jass::SetProjectileAnimationWithRarityByIndex(p, 1, Jass::RARITY_RARE); Plays("rare", p);
+    Jass::QueueProjectileAnimationByIndex(p, 0); Plays("one after it", p);
+    array<int> wrong = {-1, 999, 65536, 2147483647, -2147483647};
+    for (uint i = 0; i < wrong.length(); i++) { Jass::SetProjectileAnimationByIndex(p, wrong[i]); Jass::QueueProjectileAnimationByIndex(p, wrong[i]); Jass::SetProjectileAnimationWithRarityByIndex(p, wrong[i], Jass::RARITY_FREQUENT); }
+    Jass::SetProjectileAnimation(p, "death"); Plays("by name", p); Jass::SetProjectileAnimation(p, "stand");
+    Jass::SetProjectileAnimationOffsetPercent(p, 7); Plays("past its end", p); Jass::SetProjectileAnimationOffsetPercent(p, -7); Plays("before it", p); Jass::SetProjectileAnimationOffsetPercent(p, 0.5f); Plays("half", p);
+    played = p;
+    projectile none = nil; Plays("null's", none); Jass::SetProjectileAnimationFrozen(none, true); Jass::SetProjectileAnimationByIndex(none, 1); Jass::QueueProjectileAnimationByIndex(none, 1); Jass::SetProjectileAnimationOffsetPercent(none, 1);
+    projectile q = Jass::CreateProjectile('B-Mi', 0, 600, 100, 45); Jass::RemoveProjectile(q); Plays("gone", q); Jass::SetProjectileAnimationFrozen(q, true); Jass::SetProjectileAnimationByIndex(q, 1);
+}
 void Classes() {
     array<int> ids = {'B-Ms', 'B-Ar', 'B-Ml', 'B-Mb', 'B-Al', '+wbu', 'BfMi', 'MHtb'};
     for (uint i = 0; i < ids.length(); i++) {
@@ -166,6 +183,7 @@ void main() {
     Jass::TriggerAddAction(w, @Waited);
 
     At(0.1f, @Made);
+    At(0.15f, @Animations);
     At(0.2f, @Classes);
     At(0.3f, @Count);
     At(1, function() { Line("at a unit"); fly = Make('B-Mi', archer); watched = fly; Jass::LaunchProjectileTarget(fly, foot); Look("launched", fly); Goes("launched", fly); });
@@ -193,6 +211,9 @@ void main() {
     At(25, function() { Line("one of a spell's class"); fly = Make('MHtb', king); Jass::SetProjectileSpeed(fly, 1200); Jass::LaunchProjectileTarget(fly, foot); });
     At(27, function() { Line("the game's own"); mode = 0; Jass::PauseUnit(archer, false); Jass::IssueTargetOrder(archer, "attack", foot); Jass::SelectHeroSkill(king, 'AHtb'); Jass::PauseUnit(king, false); Jass::SetUnitX(king, 0); Jass::SetUnitState(king, Jass::UNIT_STATE_MANA, 200); Jass::IssueTargetOrder(king, "thunderbolt", near); });
     At(30, function() { Jass::PauseUnit(archer, true); Jass::PauseUnit(king, true); });
+    At(32, function() { Plays("held all this time", played); });
     At(33, @Saved);
+    At(37, function() { Plays("held, after the save", played); Jass::SetProjectileAnimationFrozen(played, false); Plays("let go", played); });
+    At(37.9f, function() { Line("it goes on: " + (Jass::GetProjectileAnimationOffsetPercent(played) != 0.5f)); });
     At(38, @Done);
 }

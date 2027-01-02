@@ -1295,9 +1295,10 @@ nothing. All but the colour are 0 to 100, cut to it.
 ### Projectiles
 
 UjAPI's (`src/game/projectiles.rs`), on the game's own missiles: `projectile`
-(a `war3image`), 113 natives, four events. Checked by
+(a `war3image`), 121 natives, four events. Checked by
 `MAP=projectiles tests/maps/reforged.sh`. A null projectile or one gone:
-nothing, 0. Everything is every player's the same, and saved.
+nothing, 0. Everything but what it plays now is every player's the same, and
+saved.
 
 - **Made**: `CreateProjectile(class, x, y, z, facing)` stands at its place,
   seen, till it's launched. Its class is the game's: `'B-Mi'` hits its target,
@@ -1317,6 +1318,10 @@ nothing, 0. Everything is every player's the same, and saved.
   gone at once.
 - **Place**: z is absolute, `...Height` over the ground. **Turn**: degrees, a
   pitch over 0 nose up; in flight by where it goes. Colours are ARGB.
+- **Animations**: by words as `SetUnitAnimation`, by number (one the model hasn't:
+  nothing), held (`SetProjectileAnimationFrozen`). `...CurrentAnimation...`,
+  `...OffsetPercent` (0 to 1) are this player's screen's: nothing of the game's
+  is to go by them.
 - **Events**: `EVENT_PLAYER_UNIT_PROJECTILE_LAUNCH`, `..._HIT`,
   `EVENT_UNIT_PROJECTILE_...`, of the source's owner and the source, the
   player's first; of attacks and spells too. HIT is before the damage: killed,
